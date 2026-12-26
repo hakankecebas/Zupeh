@@ -9,7 +9,7 @@ export const TRAVEE = [2.6, 2.7, 2.5, 3.2, 3, 5, 5, 3.4];
 export const teinte = hex => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 
 export class Batisseur {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.s = []; this.i = []; this.nb = 0; }
+  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.s = []; this.i = []; this.nb = 0; this.photos = []; }
 
   sommet(x, y, z, nx, ny, nz, u, v, c, graine, style, type, etages) {
     this.p.push(x, y, z); this.n.push(nx * 127, ny * 127, nz * 127, 0); this.uv.push(u, v);
@@ -35,7 +35,8 @@ export class Batisseur {
     const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
     if (L < .01) return;
     const n = [dz / L, 0, -dx / L];
-    const { coul = [210, 200, 180], graine = 0, style = 6, type = TYPE.uni, base = y0a, hEtage = 3, etages = 1 } = o;
+    const { coul = [210, 200, 180], graine = 0, style = 6, type = TYPE.uni, base = y0a, hEtage = 3, etages = 1, photo } = o;
+    if (photo) this.photos.push([this.nb, photo]);      // sommets dans l'ordre du quadrilatère ci-dessous
     const nb = type === TYPE.facade ? (o.travees ?? Math.max(1, Math.round(L / TRAVEE[style]))) : L / 3;
     const v = y => (y - base) / hEtage;
     this.quad([bx, y0b, bz], [ax, y0a, az], [ax, y1a, az], [bx, y1b, bz], n, [[0, v(y0b)], [nb, v(y0a)], [nb, v(y1a)], [0, v(y1b)]], coul, graine, style, type, etages);
@@ -112,6 +113,11 @@ export class Batisseur {
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uv), 2));
     g.setAttribute('teinte', new THREE.BufferAttribute(new Uint8Array(this.c), 4, true));
     g.setAttribute('genre', new THREE.BufferAttribute(new Uint8Array(this.s), 4, false));
+    if (this.photos.length) {      // place dans la planche de photos ; 0 = mur dessiné
+      const f = new Uint16Array(this.nb * 2);
+      for (const [k, [x0, y0, x1, y1]] of this.photos) f.set([x0, y1, x1, y1, x1, y0, x0, y0].map(v => v * 65535), k * 2);
+      g.setAttribute('photo', new THREE.BufferAttribute(f, 2, true));
+    }
     g.setIndex(new THREE.BufferAttribute(this.nb > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;

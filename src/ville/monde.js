@@ -7,6 +7,7 @@ import { Marquages, materiauMarquage } from './marquages.js';
 import { Decor } from './decor.js';
 import { Trafic } from './trafic.js';
 import { Photos } from './photos.js';
+import { Facades } from './facades.js';
 import { Collisions, GrilleTriangles } from '../moteur/collisions.js';
 import { atlas, bruit, feuillage } from '../rendu/textures.js';
 import { materiauVille, materiauSol, materiauEau, commun } from '../rendu/materiaux.js';
@@ -16,7 +17,7 @@ export class Monde {
     commun.uBruit.value ??= bruit();
     const m = new Monde(); Object.assign(m, { scene, D, ville, q: qualite, tuiles: new Map(), file: [] });
     m.groupe = new THREE.Group(); scene.add(m.groupe);
-    m.mVille = materiauVille(await atlas(qualite.texture, progres));
+    m.atlas = await atlas(qualite.texture, progres); m.mVille = materiauVille(m.atlas); m.facades = new Facades(D, ville.photos ?? [], qualite);
     const carte = new THREE.DataTexture(D.carteSol, D.sw, D.sh, THREE.RGBAFormat);
     carte.minFilter = THREE.LinearMipmapLinearFilter; carte.magFilter = THREE.LinearFilter; carte.generateMipmaps = true; carte.needsUpdate = true;
     m.mSol = materiauSol(carte, D, ville.config.solRouge); m.mMarq = materiauMarquage();
@@ -30,7 +31,7 @@ export class Monde {
 
   geometrie(i, j) {
     const B = new Batisseur(), D = this.D, t = j * D.nx + i, cle = j * 1000 + i, T = D.t.tuiles;
-    for (let k = T[t]; k < T[t + 1]; k++) poserBatiment(B, D, D.bat[k], this.q.details);
+    for (let k = T[t]; k < T[t + 1]; k++) poserBatiment(B, D, D.bat[k], this.q.details, this.facades);
     for (const f of this.ouvrages.get(cle) ?? []) f(B);
     for (const m of this.monuments) if (Math.floor((m.x - D.x0) / 256) === i && Math.floor((m.z - D.z0) / 256) === j) m.construire(B, D);
     return B.nb ? B.geometrie() : null;
@@ -40,7 +41,7 @@ export class Monde {
     const cle = j * 1000 + i, t = { i, j, cle, cx: this.D.x0 + i * 256 + 128, cz: this.D.z0 + j * 256 + 128, groupe: new THREE.Group(), decor: null, niveau: 0 };
     const sol = new THREE.Mesh(tuileSol(this.D, i, j), this.mSol); sol.receiveShadow = true; t.groupe.add(sol);
     const g = this.geometrie(i, j);
-    if (g) { const m = t.bati = new THREE.Mesh(g, this.mVille); m.castShadow = m.receiveShadow = true; t.groupe.add(m); }
+    if (g) { const m = t.bati = new THREE.Mesh(g, g.attributes.photo ? materiauVille(this.atlas) : this.mVille); m.castShadow = m.receiveShadow = true; t.groupe.add(m); }
     const q = this.marquages.geometrie(cle);
     if (q) { t.marq = new THREE.Mesh(q, this.mMarq); t.marq.receiveShadow = true; t.marq.renderOrder = 1; t.groupe.add(t.marq); }
     this.groupe.add(t.groupe); this.tuiles.set(cle, t);
@@ -73,7 +74,7 @@ export class Monde {
 
   retirer(t) {
     t.groupe.traverse(m => { if (m.isInstancedMesh) m.dispose(); else if (m.isMesh) m.geometry.dispose(); });
-    this.groupe.remove(t.groupe); this.tuiles.delete(t.cle); this.collisions.grilles.delete(t.cle);
+    this.facades.liberer(t); this.groupe.remove(t.groupe); this.tuiles.delete(t.cle); this.collisions.grilles.delete(t.cle);
   }
 
   physique(t) {
@@ -101,6 +102,7 @@ export class Monde {
     let reste = this.file.length + (this.photos.actualiser(x, z) ? 1 : 0);
     for (const t of this.tuiles.values()) {
       const d = ici(t.cx, t.cz), n = d < this.q.decorPres ? 2 : d < this.q.decorLoin ? 1 : 0;
+      if (this.facades.actualiser(t, d)) reste++;
       if (t.marq) t.marq.visible = d < 420;
       if (d < 130) { if (performance.now() - debut < budget || d < 5) this.physique(t); else reste++; }
       else if (d > 260) this.collisions.grilles.delete(t.cle);

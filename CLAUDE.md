@@ -6,7 +6,7 @@ Jeu de super-héros 3D dans de vraies villes de France. Site statique, sans buil
 - **Héros, pouvoirs et villes restent séparés.** Le moteur (`src/moteur`, `src/ville`, `src/rendu`) ne nomme jamais un héros ni une ville : ce qui leur est propre va dans leur fichier.
 - **Interface : Lumen.** Couleurs, rayons et espaces via `var(--…)`, composants `lm-*`. `lumen/` est une copie, ne pas la modifier ici.
 - **Collisions = triangles affichés.** Tout solide ajouté passe par `Batisseur` (`src/ville/batisseur.js`) ou `Decor.collisions`.
-- Textures fabriquées au chargement (`src/rendu/textures.js`), aucune ressource externe. Seule exception : les vues aériennes de `src/villes/<id>/photos/`, générées par `tools/photos.py` et chargées à l'approche du quartier (`src/ville/photos.js`).
+- Textures fabriquées au chargement (`src/rendu/textures.js`), aucune ressource externe. Seule exception : les relevés de `src/villes/<id>/photos/`, générés par `tools/photos.py` et `tools/facades.py`, chargés à l'approche du quartier (`src/ville/photos.js`, `src/ville/facades.js`). Refaire les deux si `ville.bin` change : les façades sont repérées par numéro de sommet.
 - `ville.bin` est généré par `tools/preparer.py` : ne pas l'éditer. Tout changement de format se répercute dans `src/ville/donnees.js`.
 - Un shader de héros est mis en cache par `id` : chaque fiche doit avoir un `id` unique.
 - Budget téléphone (qualité « Équilibrée ») : environ 1 million de triangles et 130 appels de dessin par image.
