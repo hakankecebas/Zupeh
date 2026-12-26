@@ -88,11 +88,15 @@ raw = H.copy()
 op = nd.gaussian_filter(nd.grey_opening(nd.gaussian_filter(H, 2), size=(13, 13)), 5)
 steep = np.clip((nd.gaussian_filter(nd.maximum_filter(H, 25) - nd.minimum_filter(H, 25), 6) - 14) / 25, 0, 1)
 H = op * (1 - steep) + nd.gaussian_filter(H, 2.2) * steep
+IGN = os.path.exists(f"{SRC}/ign_relief.npz")
+if IGN:   # terrain nu de l'IGN : précis au mètre, aucun nettoyage à faire
+    t_ = np.load(f"{SRC}/ign_relief.npz"); g_, (w_, s_, e_, n_) = t_["h"], t_["box"]
+    H = nd.map_coordinates(nd.gaussian_filter(g_, .8), [(n_ - lat) / (n_ - s_) * g_.shape[0] - .5, (lon - w_) / (e_ - w_) * g_.shape[1] - .5], order=1, mode="nearest"); raw = H.copy()
 wm = nd.zoom(raster(big, 4).astype(np.float32), 1, order=0)
 wmask = nd.map_coordinates(wm, [(gz - Z0) / 4, (gx - X0) / 4], order=1, mode="nearest") > .3
-print("altitude dans l'eau (médiane)", np.median(raw[wmask]), "ville", H.min(), H.max())
+print("altitude dans l'eau", np.percentile(raw[wmask], [2, 25, 50, 75, 98]).round(1), "ville", H.min(), H.max())
 # Surface « rives » : continue par-dessus l'eau (les quais et les ponts s'appuient dessus).
-wide = nd.binary_dilation(wmask, iterations=2)
+wide = nd.binary_dilation(wmask, iterations=1 if IGN else 2)
 idx = nd.distance_transform_edt(wide, return_distances=False, return_indices=True)
 B = np.where(wide, H[idx[0], idx[1]], H)
 sm = B.copy()
@@ -100,7 +104,7 @@ for _ in range(60): sm = np.where(wide, nd.uniform_filter(sm, 5), B)
 B = sm
 EAU = CFG["eau"]
 near = nd.gaussian_filter(nd.binary_dilation(wmask, iterations=5).astype(np.float32), 4)
-B = np.maximum(B, EAU + 1.2 + 4.0 * np.clip(near * 1.6, 0, 1))
+B = np.maximum(B, EAU + 1.2 + (0 if IGN else 4.0) * np.clip(near * 1.6, 0, 1))
 HG = B - EAU
 Hq = np.clip(np.round(HG * 20), 0, 65535).astype(np.uint16)
 HG = Hq / 20
@@ -154,12 +158,21 @@ SMALL = {"garage", "garages", "service", "shed", "hut", "kiosk", "toilets", "gre
 
 # Étages inconnus : médiane des voisins connus de taille comparable (estimation assumée).
 from scipy.spatial import cKDTree
+hign, eign, toitign = np.zeros(len(polys)), np.zeros(len(polys)), [None] * len(polys)
+if os.path.exists(f"{SRC}/ign_batiments.json"):   # hauteurs mesurées (à la gouttière) et étages de la BD TOPO
+    ib = json.load(open(f"{SRC}/ign_batiments.json"))
+    ig_ = shapely.force_2d(np.array([shapely.geometry.shape(x[4]) for x in ib], dtype=object)); ig_ = shapely.transform(ig_, to_xz)
+    q_ = shapely.STRtree(ig_).query(shapely.point_on_surface(G), predicate="within")
+    for i, j in q_.T:
+        if (ib[j][0] or 0) > hign[i]: hign[i], eign[i], toitign[i] = ib[j][0], ib[j][1] or 0, ib[j][3]
+    print("hauteurs IGN", int((hign > 0).sum()), "sur", len(polys))
 known = np.where((fl > 0) & (A > 70))[0]; kt = cKDTree(C[known])
 dist, nb = kt.query(C, k=12)
 est = fl.copy(); known_h = 0
 voisin = np.zeros(len(polys), bool); _p = tree.query(G, predicate="dwithin", distance=.5); voisin[_p[0][_p[0] != _p[1]]] = True
 for i in range(len(polys)):
     if fl[i]: known_h += 1; continue
+    if hign[i] >= 2 and not bigU.contains(Point(C[i])): est[i] = eign[i] or max(1, round((hign[i] - .8) / 3.25)); continue
     if bigU.contains(Point(C[i])): est[i] = 1; cls[i] = "boat"; continue   # péniches
     if cls[i] in SMALL or A[i] < 45: est[i] = 1; continue
     if not voisin[i] and A[i] < 180: est[i] = 1 if A[i] < 90 else 2; continue   # petit bâtiment isolé : kiosque, pavillon
@@ -189,14 +202,16 @@ for i, (a, p, b) in enumerate(polys):
     elif q == "maison": st = "maison" if f <= 3 else "presquile"
     else: st = "maison" if f <= 2 and A[i] < 260 else ("presquile" if rnd(a["id"], 1) < .55 else "moderne")
     h = a["height"] or CFG["hauteurs"].get(nm)
+    if not h and hign[i] >= 2 and c != "boat" and not (b and fl[i]): h = hign[i]
     if not h or (h < 4 and f > 1): h = f * FH[st] + (1.0 if st in ("presquile", "vieux", "canut") else .3)
     mh = a["min_height"] or 0
     rs = a["roof_shape"] or (b or {}).get("roof_shape")
     flat = rs == "flat" if rs else (st in ("bureau", "industrie", "moderne") or A[i] > 1800 and st != "monument" or f >= 8 or A[i] < 30)
+    if not rs and toitign[i] and st != "monument": flat = toitign[i][0] == "4" or (flat and toitign[i][0] != "1")
     if h > 45: flat = True
     pts = ground(np.asarray(p.exterior.coords))
     base, low = float(np.median(pts)), float(pts.min())
-    recs.append(dict(st=st, h=float(h), mh=float(mh), flat=flat, base=base, low=low, rs=rs, nm=nm, f=max(1, round((h - mh) / FH[st]) if not fl[i] else int(fl[i]))))
+    recs.append(dict(st=st, h=float(h), mh=float(mh), flat=flat, base=base, low=low, rs=rs, nm=nm, f=max(1, round((h - mh) / FH[st])) if not fl[i] or not 2.4 < (h - mh) / fl[i] < 5.5 else int(fl[i])))
     top0[i] = base + h
 
 edges = []
@@ -313,7 +328,7 @@ out["bat"] = np.frombuffer(b"".join(head), np.uint8)
 out["anneaux"] = np.array(ringn, np.uint16); out["contours"] = delta(xz); out["aretes"] = np.array(eflag, np.uint8)
 out["toitS"] = delta(rv); out["toitT"] = np.concatenate(rt)
 out["tuiles"] = np.cumsum(tiles).astype(np.uint32)
-print("toits en pente", nroof, "sommets", sum(map(len, xz)), sum(map(len, rv)), "triangles toit", sum(map(len, rt)), "étages réels", known_h)
+print("toits en pente", nroof, "sommets", sum(map(len, xz)), sum(map(len, rv)), "triangles toit", sum(map(len, rt)), "étages OSM", known_h)
 
 # ---------- rues ----------
 sr, sg = load("segment")
@@ -488,7 +503,7 @@ print("arbres", len(tr_), "+", len(gen), "passages", len(cw), "lampes", out["lam
 
 # ---------- écriture ----------
 meta = {"x0": X0, "z0": Z0, "nx": NX, "nz": NZ, "tuile": 256, "pas": CELL, "solPas": SDFM, "q": Q, "styles": STYLES, "eau": EAU,
-        "nbBat": len(G), "noms": labels, "remplaces": special, "tableaux": {}, "source": "Overture Maps 2026-12-16 / © contributeurs OpenStreetMap (ODbL) ; relief Terrain Tiles"}
+        "nbBat": len(G), "noms": labels, "remplaces": special, "tableaux": {}, "source": "Overture Maps 2026-12-16 / © contributeurs OpenStreetMap (ODbL) ; relief et hauteurs IGN" if IGN else "© contributeurs OpenStreetMap (ODbL), Overture Maps ; relief Terrain Tiles"}
 blob = b""
 for k_, v in out.items():
     v = np.ascontiguousarray(v); blob += b"\0" * (-len(blob) % 4)

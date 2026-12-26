@@ -98,6 +98,51 @@ def relief(box, out, z=14):
     print("relief ok")
 
 
+GEOPF = "https://data.geopf.fr"
+
+
+def ign_batiments(box, out):
+    """Hauteurs et étages réels de chaque bâtiment (IGN, BD TOPO), page par page."""
+    import json
+    w, s, e, n = box
+    P = {"SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature", "TYPENAMES": "BDTOPO_V3:batiment", "OUTPUTFORMAT": "application/json",
+         "SRSNAME": "CRS:84", "BBOX": f"{w},{s},{e},{n},CRS:84", "COUNT": 5000, "SORTBY": "cleabs"}
+    keep, i = [], 0
+    while True:
+        r = session.get(GEOPF + "/wfs/ows", params={**P, "STARTINDEX": i}, timeout=180)
+        r.raise_for_status()
+        f = r.json()["features"]
+        for x in f:
+            p = x["properties"]
+            keep.append([p.get("hauteur"), p.get("nombre_d_etages"), p.get("altitude_minimale_sol"), p.get("materiaux_de_la_toiture"), x["geometry"]])
+        i += len(f)
+        print("BD TOPO", i, flush=True)
+        if len(f) < 5000: break
+    json.dump(keep, open(f"{out}/ign_batiments.json", "w"))
+
+
+def ign_relief(box, out, pas=4):
+    """Modèle de terrain RGE ALTI de l'IGN (précision 1 m), rééchantillonné. Grille régulière en longitude/latitude."""
+    import numpy as np
+    from math import cos, radians
+    w, s, e, n = box
+    nx, ny = round((e - w) * 111320 * cos(radians((s + n) / 2)) / pas), round((n - s) * 111200 / pas)
+    grille, B = np.zeros((ny, nx), np.float32), 500
+
+    def bloc(a):
+        i, j = a
+        lx, ly = min(B, nx - i), min(B, ny - j)
+        bb = (n - (j + ly) * (n - s) / ny, w + i * (e - w) / nx, n - j * (n - s) / ny, w + (i + lx) * (e - w) / nx)
+        r = session.get(GEOPF + "/wms-r/wms", timeout=180, params={"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "STYLES": "", "CRS": "EPSG:4326",
+            "LAYERS": "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES", "FORMAT": "image/x-bil;bits=32", "BBOX": ",".join(map(str, bb)), "WIDTH": lx, "HEIGHT": ly})
+        r.raise_for_status()
+        grille[j:j + ly, i:i + lx] = np.frombuffer(r.content, "<f4").reshape(ly, lx)
+
+    with ThreadPoolExecutor(4) as ex: list(ex.map(bloc, [(i, j) for i in range(0, nx, B) for j in range(0, ny, B)]))
+    np.savez_compressed(f"{out}/ign_relief.npz", h=grille, box=np.array(box))
+    print("RGE ALTI", grille.shape, grille.min(), grille.max())
+
+
 if __name__ == "__main__":
     out, box = sys.argv[1], tuple(map(float, sys.argv[2:6]))
     rel = sys.argv[6] if len(sys.argv) > 6 else "2026-12-16.0"
@@ -105,3 +150,5 @@ if __name__ == "__main__":
     for theme, typ in THEMES:
         if not os.path.exists(f"{out}/{typ}.parquet"): fetch(theme, typ, box, rel, out)
     relief(box, out)
+    if not os.path.exists(f"{out}/ign_batiments.json"): ign_batiments(box, out)
+    if not os.path.exists(f"{out}/ign_relief.npz"): ign_relief(box, out)
