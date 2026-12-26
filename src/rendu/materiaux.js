@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 export const commun = {           // valeurs partagées par tous les shaders
   uTemps: { value: 0 }, uNuit: { value: 0 }, uBruit: { value: null },
+  uPhoto: { value: null }, uZone: { value: new THREE.Vector4(0, 0, 1, 0) },      // vue aérienne : coin x, coin z, côté, présence
 };
 
 const remplacer = (s, paires) => { for (const [a, b] of paires) { if (!s.includes(a)) throw new Error('shader : ' + a); s = s.replace(a, b); } return s; };
@@ -10,6 +11,14 @@ const VERT_MONDE = `#include <begin_vertex>
   vMonde = (modelMatrix * vec4(position, 1.)).xyz;`;
 const HASH = `float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 lin(vec3 c){ return c * c * (c * .305306 + .682171) + c * .012523; }`;
+
+// Vue aérienne : rgb = couleur, a = part de la photo (elle se fond dans le dessin au bord du quartier).
+const PHOTO = `uniform sampler2D uPhoto; uniform vec4 uZone;
+vec4 photo(vec2 p, float flou){
+  vec2 u = (p - uZone.xy) / uZone.z, b = min(u, 1. - u) * uZone.z;
+  vec3 c = texture2D(uPhoto, clamp(u, 0., 1.), flou).rgb;
+  return vec4(c, uZone.w * smoothstep(0., 70., min(b.x, b.y)));
+}`;
 
 export function materiauVille(atlas) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.FrontSide });
@@ -27,7 +36,8 @@ precision highp sampler2DArray;
 uniform sampler2DArray uAlbedo, uRelief; uniform sampler2D uBruit; uniform float uNuit;
 varying vec2 vUvF; varying vec3 vMonde, vNorm; varying vec4 vTeinte; flat varying vec4 vGenre;
 vec4 gRel; vec3 gT, gB, gN; float gLum, gMetal;
-${HASH}`],
+${HASH}
+${PHOTO}`],
       ['#include <map_fragment>', `
   gN = normalize(vNorm);
   gT = abs(gN.y) > .995 ? vec3(1., 0., 0.) : normalize(cross(vec3(0., 1., 0.), gN));
@@ -60,6 +70,9 @@ ${HASH}`],
   if (type == 2) c = mix(vec3(dot(c, vec3(.35, .5, .15))), c, .84) * vec3(1.12, 1.08, .98);
   gLum = 0.; gMetal = type == 5 ? .55 : type == 6 ? .9 : type == 4 ? .35 : 0.;
   if (type == 6) { c = vec3(1., .71, .26); gRel = vec4(.5, .5, .28, 0.); }
+  if (type >= 2 && type <= 4 && gN.y > .5) {   // vrais toits
+    vec4 ph = photo(vMonde.xz, 0.); c = mix(c, ph.rgb * (.86 + .28 * n3), ph.a); gMetal *= 1. - ph.a; gRel.b = mix(gRel.b, .9, ph.a);
+  }
   if (fenetre && gRel.a > .01) {
     float h = hash(cle * 3.1 + 7.), h2 = hash(cle + 19.);
     c = mix(c, mix(vec3(.02, .025, .03), vec3(.32, .29, .24), step(.72, h2) * .5), gRel.a * .75);
@@ -89,6 +102,7 @@ export function materiauSol(carte, D, solRouge) {
       ['#include <common>', `#include <common>
 uniform sampler2D uCarte, uBruit; uniform vec4 uOrig; uniform vec2 uRouge[4]; varying vec3 vMonde; float gR; vec3 gNs;
 ${HASH}
+${PHOTO}
 float cote(vec2 p, vec2 a, vec2 b){ vec2 d = normalize(b - a); return dot(p - a, vec2(-d.y, d.x)); }`],
       ['#include <map_fragment>', `
   vec2 p = vMonde.xz;
@@ -114,6 +128,17 @@ float cote(vec2 p, vec2 a, vec2 b){ vec2 d = normalize(b - a); return dot(p - a,
   vec3 pave = vec3(.30, .275, .24) * (.72 + .5 * mix(.5, hash(floor(q)), pres)) * (1. - .55 * joint) * (.85 + .3 * large);
   float pv = smoothstep(-flou, flou, sd.b);
   vec3 c = mix(trot, pave, pv); c = mix(c, herbe, vert); c = mix(c, bit, route);
+  // vrai sol : la photo de loin ; de près, où elle serait floue, sa teinte sur une matière dessinée
+  vec4 ph = photo(p, 0.);
+  if (ph.a > 0.) {
+    vec3 t = photo(p, 2.5).rgb; float lt = dot(t, vec3(.3, .6, .1)), proche = 1. - smoothstep(12., 55., length(vMonde - cameraPosition));
+    float plante = smoothstep(.0, .12, (t.g - max(t.r, t.b)) / lt) * (1. - route);
+    vec3 dur = mix(trot / vec3(.262, .245, .218), pave / vec3(.30, .275, .24), pv); dur = mix(dur, bit / vec3(.075, .077, .082), route);
+    vec3 net = mix(mix(trot, pave, pv), bit, route), sol = mix(mix(ph.rgb, t, .75) * dur, net, mix(.5, .8, route));      // moitié teinte réelle, moitié matière
+    vec3 matiere = mix(sol, mix(t * 1.1, herbe, .7) * (.7 + .6 * grain), plante);
+    c = mix(c, mix(ph.rgb * mix(1., .72 + .56 * grain, pres), matiere, proche), ph.a);
+    vert = mix(vert, plante, ph.a);
+  }
   // bordure de trottoir et caniveau
   float bord = smoothstep(-.32, -.26, sd.r) * (1. - smoothstep(-.06, 0., sd.r)) * (1. - vert * .7) * (1. - smoothstep(.1, .5, flou));
   c = mix(c, vec3(.42, .41, .38), bord); c *= 1. - .4 * smoothstep(.0, .05, sd.r) * (1. - smoothstep(.05, .4, sd.r)) * (1. - smoothstep(.1, .5, flou));

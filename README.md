@@ -58,6 +58,7 @@ npm install --no-save straight-skeleton
 python3 tools/telecharger.py donnees/<id> <ouest> <sud> <est> <nord>
 python3 tools/preparer.py donnees/<id> src/villes/<id>
 python3 tools/adresses.py donnees/<id> src/villes/<id>
+python3 tools/photos.py src/villes/<id>          # facultatif : quartiers listés dans `photos`
 ```
 
 3. L'ajouter à `src/villes/index.js`. Une seule ville est chargée à la fois.
@@ -65,6 +66,7 @@ python3 tools/adresses.py donnees/<id> src/villes/<id>
 ## Ce qui est réel, ce qui est estimé
 
 - **Réel** : emprise des bâtiments, rues, passages piétons, fleuves, ponts, parcs, arbres isolés, lampadaires, relief (terrain de l'IGN), hauteur mesurée de 92 % des bâtiments (84 291 sur 92 068).
+- **Réel, à La Duchère seulement** : sol et toits en photo aérienne, position et hauteur des arbres mesurées au laser.
 - **Estimé** : la hauteur des bâtiments restants, d'après leurs voisins comparables, et la position des fenêtres. Le style des façades dépend du quartier et du type de bâtiment, les couleurs sont tirées d'une palette par quartier quand OpenStreetMap ne les donne pas.
 - **Inventé** : voitures, position des arbres dans les bois. Les monuments sont modélisés à la main, de façon simplifiée.
 
@@ -73,5 +75,6 @@ python3 tools/adresses.py donnees/<id> src/villes/<id>
 - Bâtiments, rues, eau, arbres : © contributeurs OpenStreetMap (ODbL), via Overture Maps.
 - Adresses : Base Adresse Nationale (Licence Ouverte 2.0), via Overture Maps.
 - Hauteur des bâtiments et relief : IGN, BD TOPO et RGE ALTI (Licence Ouverte 2.0).
+- Photos aériennes et arbres de La Duchère : IGN, BD ORTHO et LiDAR HD (Licence Ouverte 2.0).
 - Relief de secours, si l'IGN ne répond pas : Terrain Tiles (AWS Open Data).
 - Rendu 3D : [three.js](https://threejs.org) (MIT). Police Roboto (OFL).
