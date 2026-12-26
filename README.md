@@ -49,7 +49,7 @@ Un nouveau pouvoir est une classe qui étend `src/pouvoirs/base.js` : le fichier
 
 ### Ajouter une ville
 
-1. Créer `src/villes/<id>/ville.json` (centre, emprise, quartiers, lieux, personnages) et `monuments.js`.
+1. Créer `src/villes/<id>/ville.json` (centre, emprise, quartiers, lieux, personnages, adresses à ajouter) et `monuments.js`.
 2. Fabriquer les données :
 
 ```sh

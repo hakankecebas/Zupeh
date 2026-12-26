@@ -74,6 +74,7 @@
     { "nom": "Bron", "centre": [4.895, 45.742] }
   ],
   "personnages": ["president"],
+  "adressesEnPlus": [["Boulevard de Balmont", "69009", "309", "Avenue Andrei Sakharov"]],
   "eau": 162.0,
   "eaux": { "Lac de la Tête d'Or": 167.2 },
   "remplaces": [

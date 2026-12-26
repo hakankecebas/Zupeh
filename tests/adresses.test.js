@@ -17,6 +17,11 @@ test('un numéro absent propose le même numéro dans une rue voisine', () => {
   const B = new Adresses({ communes: ['Lyon'], rues: [['Rue Neuve', '69001', 0, '3 7', [0, 0, 10, 0]], ['Rue Voisine', '69001', 0, '5', [60, 0]], ['Rue Lointaine', '69001', 0, '5', [900, 0]]] }, [], 'Lyon');
   assert.deepEqual(B.chercher('5 rue neuve').map(r => r.titre), ['3 Rue Neuve', '5 Rue Voisine']);
 });
+test('le nom du quartier et les fautes ne gênent pas', () => {
+  const V = JSON.parse(fs.readFileSync(new URL('../src/villes/lyon/ville.json', import.meta.url))), B = new Adresses(JSON.parse(fs.readFileSync(new URL('../src/villes/lyon/adresses.json', import.meta.url))), [], 'Lyon', { quartiers: V.quartiers.map(q => q.nom), ajouts: V.adressesEnPlus });
+  for (const t of ['309 avenue Andreï Sakharov, La Duchère', '309 sakharoff', '309 shakarov']) assert.equal(B.chercher(t)[0]?.titre, '309 Avenue Andrei Sakharov', t);
+  for (const t of ['309 boulevard balmont', '309 bd de Balmont, La Duchère, Lyon 9']) assert.equal(B.chercher(t)[0].titre, '309 Boulevard de Balmont', t);
+});
 test('les lieux connus se trouvent sans numéro', () => assert.equal(A.chercher('bellecour')[0].detail, 'Lieu'));
 test('une adresse inconnue ne renvoie rien', () => { assert.deepEqual(A.chercher('zzzz'), []); assert.deepEqual(A.chercher('12'), []); assert.deepEqual(A.chercher(''), []); });
 test('chaque adresse se retrouve par son texte', () => {
