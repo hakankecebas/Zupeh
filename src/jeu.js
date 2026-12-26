@@ -68,9 +68,11 @@ class Jeu {
     } catch (e) { console.error(e); this.ui.erreur('Le chargement a échoué. Vérifie ta connexion.'); }
   }
 
+  // Construit la ville autour d'un lieu. Pendant ce temps, l'affichage ne doit pas la reconstruire autour du héros resté là-bas.
   async charger({ x, z }, progres = () => {}) {
-    this.monde.derniere = null; let total = 0, reste;
-    do { reste = this.monde.actualiser(x, z, 60); total = Math.max(total, reste); progres(1 - reste / (total || 1)); await new Promise(r => setTimeout(r)); } while (reste);
+    this.chargement = true; this.monde.derniere = null; let total = 0, reste;
+    try { do { reste = this.monde.actualiser(x, z, 60); total = Math.max(total, reste); progres(1 - reste / (total || 1)); await new Promise(r => setTimeout(r)); } while (reste); }
+    finally { this.chargement = false; }
   }
 
   choisir(quoi, id) {
@@ -120,7 +122,7 @@ class Jeu {
       if (this.etat === 'accueil') { h.v.multiplyScalar(0); h.animer(t, dt); this.cameraAccueil(t); }
       if (this.etat === 'accueil') this.monde.trafic.actualiser(dt, h.p);
     }
-    const vif = Math.hypot(h.v.x, h.v.z) > 90 ? .6 : 0; this.monde.actualiser(h.p.x + h.v.x * vif, h.p.z + h.v.z * vif, vif ? 7 : 4);      // très vite : on construit devant lui
+    const vif = Math.hypot(h.v.x, h.v.z) > 90 ? .6 : 0; if (!this.chargement) this.monde.actualiser(h.p.x + h.v.x * vif, h.p.z + h.v.z * vif, vif ? 7 : 4);      // très vite : on construit devant lui
     this.fils.actualiser(dt, this.camera.position); this.ciel.suivre(h.p); this.rendu.render(this.scene, this.camera);
   }
 
