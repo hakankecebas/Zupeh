@@ -68,7 +68,7 @@ pip install embreex trimesh && python3 tools/facades.py src/villes/<id> donnees/
 ## Ce qui est réel, ce qui est estimé
 
 - **Réel** : emprise des bâtiments, rues, passages piétons, fleuves, ponts, parcs, arbres isolés, lampadaires, relief (terrain de l'IGN), hauteur mesurée de 92 % des bâtiments (84 291 sur 92 068).
-- **Réel, à La Duchère seulement** : sol et toits en photo aérienne, position et hauteur des arbres mesurées au laser, façades tirées de la maquette photo de l'été 2023. Un mur caché par des arbres garde des fenêtres dessinées.
+- **Réel, à La Duchère et au Vieux Lyon seulement** : sol et toits en photo aérienne, position et hauteur des arbres mesurées au laser, façades tirées de la maquette photo de l'été 2023. Un mur caché par des arbres garde des fenêtres dessinées.
 - **Estimé** : la hauteur des bâtiments restants, d'après leurs voisins comparables, et la position des fenêtres. Le style des façades dépend du quartier et du type de bâtiment, les couleurs sont tirées d'une palette par quartier quand OpenStreetMap ne les donne pas.
 - **Inventé** : voitures, position des arbres dans les bois. Les monuments sont modélisés à la main, de façon simplifiée.
 
@@ -77,7 +77,7 @@ pip install embreex trimesh && python3 tools/facades.py src/villes/<id> donnees/
 - Bâtiments, rues, eau, arbres : © contributeurs OpenStreetMap (ODbL), via Overture Maps.
 - Adresses : Base Adresse Nationale (Licence Ouverte 2.0), via Overture Maps.
 - Hauteur des bâtiments et relief : IGN, BD TOPO et RGE ALTI (Licence Ouverte 2.0).
-- Photos aériennes et arbres de La Duchère : IGN, BD ORTHO et LiDAR HD (Licence Ouverte 2.0).
-- Façades de La Duchère : Métropole de Lyon, [photomaillage 3D 2023](https://www.data.gouv.fr/datasets/6752312729bbdda4ba8f637f) (Licence Ouverte 2.0).
+- Photos aériennes et arbres de La Duchère et du Vieux Lyon : IGN, BD ORTHO et LiDAR HD (Licence Ouverte 2.0).
+- Façades de ces deux quartiers : Métropole de Lyon, [photomaillage 3D 2023](https://www.data.gouv.fr/datasets/6752312729bbdda4ba8f637f) (Licence Ouverte 2.0).
 - Relief de secours, si l'IGN ne répond pas : Terrain Tiles (AWS Open Data).
 - Rendu 3D : [three.js](https://threejs.org) (MIT). Police Roboto (OFL).

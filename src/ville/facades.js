@@ -26,7 +26,7 @@ export class Facades {
     const s = this.tuiles.get(t.cle); if (!s || !t.bati) return false;
     const f = t.facades ??= { niveau: 0, voulu: 0, echec: 0 }, F = this.q.facades, voulu = d < F || (f.niveau === 2 && d < F + 120) ? 2 : 1;
     if (voulu !== f.niveau && !f.voulu && f.echec < 2 && this.enCours < PARALLELES) this.charger(t, f, s, f.niveau ? voulu : 1);
-    return !f.niveau && f.echec < 2;
+    return !f.niveau && f.echec < 2 && d < 350;      // plus loin, la photo arrive pendant le jeu
   }
 
   async charger(t, f, s, niveau) {
