@@ -1,5 +1,7 @@
 // Pour ajouter une ville : un dossier avec ville.json + ville.bin (voir tools/), puis une ligne ici.
 // Une seule ville est chargée à la fois.
+import { telecharger } from '../ville/donnees.js';
+
 export const VILLES = [
   { id: 'lyon', nom: 'Lyon', texte: 'Toute la ville, de La Duchère à Gerland et de Vaise à Montchat.', sources: ', Métropole de Lyon', monuments: () => import('./lyon/monuments.js') },
 ];
@@ -11,8 +13,8 @@ export async function configurer(v, D) {
   const { monuments } = await v.monuments();
   const photos = await Promise.all((config.photos ?? []).map(async p => {
     const [x, z] = projeter(p.centre, config.origine), f = s => url(`./${v.id}/photos/${p.id}-${s}`).href;
-    const [arbres, facades, limites] = await Promise.all(['arbres.json', 'facades.json', 'limites.json'].map(n => fetch(f(n), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)));
-    return { x, z, cote: p.cote, arbres, facades, limites, adresse: taille => f(taille + '.jpg') };
+    const [plan, arbres, facades, limites] = await Promise.all([telecharger(f('facades.bin')).then(b => new Uint8Array(b)).catch(() => null), ...['arbres.json', 'facades.json', 'limites.json'].map(n => fetch(f(n), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))]);
+    return { x, z, cote: p.cote, arbres, facades, plan, limites, adresse: taille => f(taille + '.jpg') };
   }));
   return { v, config, monuments, photos };
 }

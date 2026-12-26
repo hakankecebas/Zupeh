@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import { Donnees } from '../src/ville/donnees.js';
 
 const lyon = new URL('../src/villes/lyon/', import.meta.url), config = JSON.parse(fs.readFileSync(new URL('ville.json', lyon)));
@@ -21,15 +22,18 @@ test('les façades correspondent aux murs de ville.bin', async () => {
   for (const { id } of config.photos) {
     const F = JSON.parse(fs.readFileSync(new URL(`photos/${id}-facades.json`, lyon)));
     assert.equal(F.contours, D.contours.x.length, 'relancer tools/facades.py');
-    for (const [cle, { h, murs }] of Object.entries(F.tuiles)) {
-      for (const s of ['', '-loin']) assert.ok(fs.existsSync(new URL(`photos/${id}-${cle}${s}.jpg`, lyon)));
-      for (let i = 0; i < murs.length; i += 5) { const [k, x, y, l, e] = murs.slice(i, i + 5); assert.ok(k < F.contours && x + l <= F.largeur && y + e <= h); }
+    const plan = zlib.gunzipSync(fs.readFileSync(new URL(`photos/${id}-facades.bin`, lyon))), n = plan.length / 4; assert.ok(F.murs.length > 2000);
+    for (let i = 0; i < F.murs.length; i += 2) {
+      const o = F.murs[i + 1], [colonnes, rdc, etages] = plan.subarray(o * 4, o * 4 + 3), bandes = plan[o * 4 + 7] | plan[o * 4 + 11] << 8, fin = o + 4 + bandes + 2 * (rdc + colonnes * etages);
+      assert.ok(F.murs[i] < F.contours && fin <= n && fin === (F.murs[i + 3] ?? n), `plan du mur ${F.murs[i]}`);
+      for (let b = 0; b < bandes * 4; b++) assert.ok(plan[(o + 4) * 4 + b] <= (b & 1 ? rdc : colonnes));
     }
+    const murs = new Set(F.murs.filter((_, i) => i % 2 === 0)); for (let i = 0; i < F.balcons.length; i += 5) assert.ok(murs.has(F.balcons[i]) && F.balcons[i + 2] > F.balcons[i + 1] && F.balcons[i + 4] >= 12);
   }
 });
 
 test('les hauteurs remesurées sont appliquées aux bons bâtiments', async () => {
-  const D = await Donnees.charger('ville.bin'), H = config.photos.flatMap(({ id }) => Object.values(JSON.parse(fs.readFileSync(new URL(`photos/${id}-facades.json`, lyon))).tuiles).flatMap(t => t.hauteurs));
+  const D = await Donnees.charger('ville.bin'), H = config.photos.flatMap(({ id }) => JSON.parse(fs.readFileSync(new URL(`photos/${id}-facades.json`, lyon))).hauteurs);
   const rang = new Map(D.bat.map((b, i) => [b.contour, i])), avant = D.bat.map(b => b.h);
   D.corriger(H); assert.ok(H.length > 200);
   for (let i = 0; i < H.length; i += 2) { const k = rang.get(H[i]), b = D.bat[k]; assert.ok(b, 'bâtiment inconnu'); assert.equal(b.h, H[i + 1] / 20); assert.ok(b.h > 2 && b.h < avant[k] * 2 && b.etages >= 1); }
