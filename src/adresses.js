@@ -33,7 +33,10 @@ export class Adresses {
       else { const mx = P.reduce((t, a) => t + a.x, 0) / P.length, mz = P.reduce((t, a) => t + a.z, 0) / P.length; p = P.reduce((a, b) => Math.hypot(b.x - mx, b.z - mz) < Math.hypot(a.x - mx, a.z - mz) ? b : a); }
       L.push({ s: s + (exact ? .4 : 0) - (exact || !numero ? 0 : Math.min(.3, Math.abs(parseInt(p.n) - parseInt(numero)) / 100)), titre: numero ? `${ecrire(p.n)} ${r.nom}` : r.nom, detail, x: p.x, z: p.z, exact, voulu: numero && !exact ? ecrire(numero) : null });
     }
-    return L.sort((a, b) => b.s - a.s || a.titre.localeCompare(b.titre)).slice(0, max);
+    L.sort((a, b) => b.s - a.s || a.titre.localeCompare(b.titre));
+    // Numéro absent de la base : la rue a pu changer de nom, on propose aussi le même numéro juste à côté.
+    const t = L[0]; if (t?.voulu) { const V = []; for (const r of this.rues) { const p = this.points(r).find(p => p.n === numero), d = p && Math.hypot(p.x - t.x, p.z - t.z); if (d < 250) V.push({ d, titre: `${ecrire(p.n)} ${r.nom}`, detail: `${r.cp} ${r.commune}, même numéro à côté`, x: p.x, z: p.z, exact: true, voulu: null }); } L.splice(1, 0, ...V.sort((a, b) => a.d - b.d).slice(0, 2)); }
+    return L.slice(0, max);
   }
 }
 const ecrire = n => n.replace(/^(\d+)(\D+)$/, '$1 $2');
