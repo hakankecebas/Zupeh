@@ -1,1 +1,66 @@
 # Zupeh
+
+Un jeu de super-héros dans les vraies villes de France, jouable dans le navigateur (téléphone et ordinateur). Première ville : **Lyon**.
+
+## Jouer en local
+
+```sh
+npm start        # puis http://localhost:8000
+npm test         # vérifie le moteur de collisions sur les données de Lyon
+```
+
+Aucune étape de construction : les fichiers du dépôt sont ceux du site.
+
+| Action | Téléphone | Ordinateur |
+| --- | --- | --- |
+| Bouger | pouce gauche | ZQSD ou flèches |
+| Regarder | glisser à droite | souris |
+| Sauter | bouton flèche | Espace |
+| Pouvoir principal | grand bouton | clic gauche ou Maj |
+| Second pouvoir | bouton du haut | clic droit ou E |
+
+## Organisation
+
+| Dossier | Rôle |
+| --- | --- |
+| `src/heros/` | une fiche par héros : corps, costume, vitesse, liste de pouvoirs |
+| `src/pouvoirs/` | un fichier par pouvoir, réutilisable d'un héros à l'autre |
+| `src/villes/` | un dossier par ville : réglages, données, monuments |
+| `src/ville/` | construit n'importe quelle ville : bâtiments, sol, quais, ponts, arbres, circulation |
+| `src/moteur/` | collisions, caméra, commandes, son, qualité graphique |
+| `src/rendu/` | textures, matériaux, ciel, corps et animations |
+| `src/interface/` | écrans et surcouche, avec le design system Lumen (`lumen/`) |
+| `tools/` | fabrique les données d'une ville |
+
+### Ajouter un héros
+
+1. Copier `src/heros/canut.js`, changer `id`, `nom`, `morphologie`, `costume` et `pouvoirs`.
+2. L'ajouter à la liste de `src/heros/index.js`.
+
+Un nouveau pouvoir est une classe qui étend `src/pouvoirs/base.js` : le fichier explique les méthodes à remplir.
+
+### Ajouter une ville
+
+1. Créer `src/villes/<id>/ville.json` (centre, emprise, quartiers, lieux) et `monuments.js`.
+2. Fabriquer les données :
+
+```sh
+pip install numpy scipy shapely pyarrow pillow mapbox_earcut requests
+npm install --no-save straight-skeleton
+python3 tools/telecharger.py donnees/<id> <ouest> <sud> <est> <nord>
+python3 tools/preparer.py donnees/<id> src/villes/<id>
+```
+
+3. L'ajouter à `src/villes/index.js`. Une seule ville est chargée à la fois.
+
+## Ce qui est réel, ce qui est estimé
+
+- **Réel** : emprise des bâtiments, rues, passages piétons, fleuves, ponts, parcs, arbres isolés, lampadaires, relief (lissé).
+- **Estimé** : le nombre d'étages n'est connu que pour un bâtiment sur trois ; pour les autres, c'est la médiane des voisins comparables. Le style des façades dépend du quartier et du type de bâtiment, les couleurs sont tirées d'une palette par quartier quand OpenStreetMap ne les donne pas.
+- **Inventé** : voitures, position des arbres dans les bois. Les monuments sont modélisés à la main, de façon simplifiée.
+
+## Sources
+
+- Bâtiments, rues, eau, arbres : © contributeurs OpenStreetMap (ODbL), via Overture Maps.
+- Relief : Terrain Tiles (AWS Open Data).
+- Rendu 3D : [three.js](https://threejs.org) (MIT). Police Roboto (OFL).
