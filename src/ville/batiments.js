@@ -3,11 +3,11 @@ import { Batisseur, STYLE, TYPE, TRAVEE } from './batisseur.js';
 
 const PIERRE = [214, 204, 184];
 
-export function poserBatiment(B, D, b, detail, photos) {
+export function poserBatiment(B, D, b, detail, releve) {
   const { x: X, z: Z } = D.contours, A = D.t.aretes, haut = b.base + b.h, bas = b.hMin ? b.base + b.hMin : b.bas;
   const hEtage = (b.h - b.hMin) / b.etages, ancien = b.style <= 2, plat = b.plat, base = b.base + b.hMin;
   const acrotere = plat && detail && b.h > 5 && !b.hMin ? .7 : 0;
-  const relevee = photos?.teinte(b.contour), coul = relevee ?? b.facade, pierre = relevee?.map((v, i) => (v + PIERRE[i]) / 2) ?? PIERRE;
+  const relevee = releve?.teinte(b.contour), coul = relevee ?? b.facade, pierre = relevee?.map((v, i) => (v + PIERRE[i]) / 2) ?? PIERRE;
   const o = { coul, graine: b.graine, style: b.style, base, hEtage, etages: b.etages };
   let k = b.contour;
   for (let r = 0; r < b.nbAnneaux; r++) {
@@ -20,9 +20,10 @@ export function poserBatiment(B, D, b, detail, photos) {
       if (L < .05) continue;
       const vitre = b.style === STYLE.bureau, uni = e === 1 || (L < 1.5 && !vitre);
       B.mur(ax, az, bx, bz, bas, bas, haut + acrotere, haut + acrotere, {
-        ...o, photo: photos?.mur(p), type: uni ? TYPE.uni : TYPE.facade, travees: vitre ? Math.max(.34, Math.round(L / TRAVEE[4] * 3) / 3) : undefined,
+        ...o, plan: releve?.mur(p), pied: b.base, type: uni ? TYPE.uni : TYPE.facade, travees: vitre ? Math.max(.34, Math.round(L / TRAVEE[4] * 3) / 3) : undefined,
       });
       const nx = (bz - az) / L, nz = -(bx - ax) / L;
+      for (const [d, f, y, t] of detail && releve?.balcons(p) || []) balcon(B, [bx + (ax - bx) * d / L, bz + (az - bz) * d / L], [bx + (ax - bx) * f / L, bz + (az - bz) * f / L], nx * t, nz * t, b.base + y, coul, pierre, ancien, b.graine);
       if (acrotere) {                               // muret de toit-terrasse, avec son épaisseur
         const t = .28, y = haut + acrotere, ia = [ax - nx * t, az - nz * t], ib = [bx - nx * t, bz - nz * t];
         B.quad([ax, y, az], [ia[0], y, ia[1]], [ib[0], y, ib[1]], [bx, y, bz], [0, 1, 0], [[0, 0], [0, .1], [1, .1], [1, 0]], pierre, b.graine);
@@ -49,6 +50,14 @@ export function poserBatiment(B, D, b, detail, photos) {
     } else B.tri(a, c, d, b.toit, b.graine, 6, type);
   }
   if (!plat && detail && ancien && b.ns) cheminees(B, D, b, haut);
+}
+
+// Balcon de D à F le long du mur : dalle et garde-corps, en fer forgé en ville ancienne, plein ailleurs.
+function balcon(B, d, f, x, z, y, coul, pierre, ancien, graine) {
+  const D = [d[0] + x, d[1] + z], F = [f[0] + x, f[1] + z], P = (p, h) => [p[0], h, p[1]], c = ancien ? pierre : coul.map(v => v * .92), uv = [[0, 0], [1, 0], [1, .3], [0, .3]];
+  B.quad(P(d, y), P(D, y), P(F, y), P(f, y), [0, 1, 0], uv, c); B.quad(P(f, y - .18), P(F, y - .18), P(D, y - .18), P(d, y - .18), [0, -1, 0], uv, c.map(v => v * .8));
+  const g = ancien ? { coul: [22, 23, 25], type: TYPE.grille } : { coul: graine % 3 ? c : [96, 110, 116], style: 3 };
+  for (const [a, b] of [[f, F], [F, D], [D, d]]) { B.mur(...a, ...b, y - .18, y - .18, y, y, { coul: c, style: 6 }); B.mur(...a, ...b, y, y, y + 1, y + 1, g); B.mur(...b, ...a, y, y, y + 1, y + 1, g); }
 }
 
 // Souches de cheminées sur les points hauts du toit, typiques des immeubles lyonnais.

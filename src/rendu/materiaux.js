@@ -1,5 +1,6 @@
 // Matériaux de la ville : le shader standard de three.js (PBR) enrichi par nos textures en couches.
 import * as THREE from 'three';
+import { FACADE } from './facades.js';
 
 export const commun = {           // valeurs partagées par tous les shaders
   uTemps: { value: 0 }, uNuit: { value: 0 }, uBruit: { value: null },
@@ -20,32 +21,33 @@ vec4 photo(vec2 p, float flou){
   return vec4(c, uZone.w * smoothstep(0., 70., min(b.x, b.y)));
 }`;
 
-export function materiauVille(atlas) {
+export function materiauVille(atlas, plan) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.FrontSide });
-  m.facades = { value: null }; m.presence = { value: 0 };      // photos des murs, propres à une tuile
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, commun, { uAlbedo: { value: atlas.albedo }, uRelief: { value: atlas.relief }, uFacades: m.facades, uPresence: m.presence });
+    Object.assign(s.uniforms, commun, { uAlbedo: { value: atlas.albedo }, uRelief: { value: atlas.relief }, uPlan: { value: plan } });
     s.vertexShader = remplacer(s.vertexShader, [
       ['#include <common>', `#include <common>
-attribute vec4 teinte; attribute vec4 genre; attribute vec2 photo; varying vec2 vPhoto;
+attribute vec4 teinte; attribute vec4 genre; attribute vec3 plan; varying vec2 vPlan; flat varying float vPlace;
 varying vec2 vUvF; varying vec3 vMonde, vNorm; varying vec4 vTeinte; flat varying vec4 vGenre;`],
-      ['#include <begin_vertex>', VERT_MONDE + ' vUvF = uv; vNorm = normal; vTeinte = teinte; vGenre = genre; vPhoto = photo;'],
+      ['#include <begin_vertex>', VERT_MONDE + ' vUvF = uv; vNorm = normal; vTeinte = teinte; vGenre = genre; vPlan = plan.xy; vPlace = plan.z;'],
     ]);
     s.fragmentShader = remplacer(s.fragmentShader, [
       ['#include <common>', `#include <common>
 precision highp sampler2DArray;
 uniform sampler2DArray uAlbedo, uRelief; uniform sampler2D uBruit; uniform float uNuit;
-varying vec2 vUvF, vPhoto; varying vec3 vMonde, vNorm; varying vec4 vTeinte; flat varying vec4 vGenre; uniform sampler2D uFacades; uniform float uPresence;
+varying vec2 vUvF, vPlan; flat varying float vPlace; varying vec3 vMonde, vNorm; varying vec4 vTeinte; flat varying vec4 vGenre;
 vec4 gRel; vec3 gT, gB, gN; float gLum, gMetal;
 ${HASH}
-${PHOTO}`],
+${PHOTO}
+${FACADE}`],
       ['#include <map_fragment>', `
-  gN = normalize(vNorm);
+  gN = normalize(vNorm); int releve = int(vPlace + .5); vec3 oeil = normalize(cameraPosition - vMonde); float finesse = max(length(dFdx(vPlan)), length(dFdy(vPlan)));
   gT = abs(gN.y) > .995 ? vec3(1., 0., 0.) : normalize(cross(vec3(0., 1., 0.), gN));
   gB = cross(gN, gT);
   int type = int(vGenre.y + .5); float style = vGenre.x, graine = floor(vTeinte.a * 255. + .5);
   vec2 st = vec2(dot(vMonde, gT), dot(vMonde, gB)), cle = vec2(0.); float couche; bool fenetre = false;
-  if (type == 0) {
+  if (releve > 0) { type = 1; couche = style * 4. + 3.; st /= style == 6. ? 1.7 : 3.; }
+  else if (type == 0) {
     vec2 f = floor(vUvF); cle = f + graine;
     if (vUvF.y < 0. || vUvF.y >= vGenre.z) { couche = style * 4. + 3.; st /= 3.; }
     else { fenetre = true; st = vUvF; couche = style * 4. + (f.y < .5 && vGenre.z > 1.5 ? 0. : hash(cle * 1.7) < .62 ? 1. : 2.); }
@@ -59,7 +61,8 @@ ${PHOTO}`],
   vec2 dx = dFdx(type == 0 && fenetre ? vUvF : st), dy = dFdy(type == 0 && fenetre ? vUvF : st);
   vec3 uvc = vec3(st, couche);
   vec4 alb = textureGrad(uAlbedo, uvc, dx, dy); gRel = textureGrad(uRelief, uvc, dx, dy);
-  vec3 coul = lin(vTeinte.rgb);
+  vec3 coul = releve > 0 ? lin(vec3(plan(releve + (vPlan.y < float(plan(releve + 1).x | plan(releve + 1).y << 8u) * .02 ? 3 : 2)).rgb) / 255.) : lin(vTeinte.rgb);
+  if (releve > 0 && style == 6.) { alb.rgb = mix(alb.rgb, vec3(.8), .6); gRel.rg = mix(gRel.rg, vec2(.5), .6); }      // pierre de taille, joints fins
   vec3 c = alb.rgb * mix(vec3(1.), coul, alb.a);
   // salissures, coulures et variations d'enduit
   vec2 w = vec2(dot(vMonde, gT), vMonde.y);
@@ -70,6 +73,10 @@ ${PHOTO}`],
   if (type == 2 || type == 3) { float mousse = smoothstep(.55, .8, texture2D(uBruit, vMonde.xz / 23.).b); c = mix(c, c * vec3(.62, .66, .5), mousse * .6); }
   if (type == 2) c = mix(vec3(dot(c, vec3(.35, .5, .15))), c, .84) * vec3(1.12, 1.08, .98);
   gLum = 0.; gMetal = type == 5 ? .55 : type == 6 ? .9 : type == 4 ? .35 : 0.;
+  if (type == 9) {   // garde-corps ajouré
+    float l = dot(vMonde, gT), h = vUvF.y * 3., px = max(fwidth(l), .002); bool lisse = h > .93 || (h > .07 && h < .12);
+    if (!lisse && (px > .05 ? hash(floor(gl_FragCoord.xy)) > .22 : abs(fract(l / .12) - .5) > .11)) discard; c = coul; gRel = vec4(.5, .5, .5, 0.);
+  }
   if (type == 8) {   // haie taillée : feuillage en touffes
     vec2 f = abs(gN.y) > .7 ? vMonde.xz : w; vec4 t1 = texture2D(uBruit, f / 1.3), t2 = texture2D(uBruit, f * 1.7); float t = t1.r * .45 + t1.a * .2 + t2.a * .35;
     c = coul * mix(.35, 1.7, t) * vec3(.95 + .2 * n1, 1., .9); gRel = vec4(t1.g * .7 + .15, t2.b * .7 + .15, .95, 0.);
@@ -84,15 +91,10 @@ ${PHOTO}`],
     gLum = gRel.a * step(1. - .55 * uNuit, h) * (.35 + h2); gMetal = gRel.a * .55 * (style == 4. ? 1.25 : 1.);
     if (style == 4.) c = mix(c, coul * .35, gRel.a * .6);
   }
-  if (uPresence > .5 && vPhoto.x > 0.) {   // vraie façade : le sombre y est surtout du vitrage
-    vec3 ph = texture2D(uFacades, vPhoto).rgb, L3 = vec3(.3, .6, .1); vec2 e = .8 / vec2(textureSize(uFacades, 0));
-    // de près, la photo est floue : contours renforcés, grain d'enduit, et relief déduit des ombres (le sombre est en creux)
-    float pres = 1. - smoothstep(12., 60., length(vMonde - cameraPosition)), fin = texture2D(uBruit, w * 1.7).a;
-    ph = max(ph * .4, ph + (ph - texture2D(uFacades, vPhoto, 1.6).rgb) * .55 * pres);
-    float l0 = dot(ph, L3); vec2 pente = vec2(dot(texture2D(uFacades, vPhoto - vec2(e.x, 0.)).rgb - texture2D(uFacades, vPhoto + vec2(e.x, 0.)).rgb, L3), dot(texture2D(uFacades, vPhoto + vec2(0., e.y)).rgb - texture2D(uFacades, vPhoto - vec2(0., e.y)).rgb, L3)) / (l0 + .15);
-    ph *= mix(1., .8 + .4 * fin, pres); float vitre = 1. - smoothstep(.02, .09, dot(ph, vec3(.3, .6, .1)));
-    c = ph * (.88 + .24 * n3); gRel = vec4(.5 + clamp(pente * .3, -.22, .22) * pres, mix(.9, .3, vitre), 0.); gMetal = .3 * vitre;
-    gLum = type == 0 && vUvF.y > 0. ? vitre * step(1. - .5 * uNuit, hash(floor(vUvF) + graine + 7.)) * .3 : 0.;
+  if (releve > 0) {
+    float brut = gRel.b; vec2 bosse = gRel.rg; Baie ba = facade(releve, vPlan.xy, vec3(dot(oeil, gT), oeil.y, dot(oeil, gN)), finesse, graine, coul, c, finesse < .4);
+    c = mix(c, ba.c * (.92 + .16 * n3), ba.part); gRel = vec4(mix(bosse, vec2(.5), ba.part), mix(brut, ba.rugueux, ba.part), 0.); gMetal = ba.metal * ba.part;
+    gLum = ba.lueur * ba.part * uNuit; if (ba.part > .5) gN = normalize(gT * ba.n.x + vec3(0., ba.n.y, 0.) + gN * ba.n.z);
   }
   diffuseColor.rgb = c;`],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRel.b, .06, 1.);'],

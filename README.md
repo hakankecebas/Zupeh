@@ -72,7 +72,7 @@ python3 tools/limites.py src/villes/<id> donnees/maquette donnees/<id>/infrastru
 ## Ce qui est réel, ce qui est estimé
 
 - **Réel** : emprise des bâtiments, rues, passages piétons, fleuves, ponts, parcs, arbres isolés, lampadaires, relief (terrain de l'IGN), hauteur mesurée de 92 % des bâtiments (84 291 sur 92 068).
-- **Réel, à La Duchère et au Vieux Lyon seulement** : sol et toits en photo aérienne, position et hauteur des arbres mesurées au laser, façades et hauteur des immeubles tirées de la maquette photo de l'été 2023, murets, clôtures et haies cartographiés par l'IGN et OpenStreetMap puis mesurés sur cette maquette. Les parties cachées d'une façade sont complétées avec le reste de l'immeuble ; un mur dont rien n'est visible garde des fenêtres dessinées.
+- **Réel, à La Duchère et au Vieux Lyon seulement** : sol et toits en photo aérienne, position et hauteur des arbres mesurées au laser, hauteur, étages, fenêtres, loggias, balcons et couleurs des immeubles mesurés sur la maquette photo de l'été 2023 puis redessinés par le jeu, murets, clôtures et haies cartographiés par l'IGN et OpenStreetMap puis mesurés sur cette maquette. Un mur que la maquette ne montre pas reprend le rythme de son immeuble. Menuiseries, rideaux, portes et devantures sont inventés.
 - **Estimé** : la hauteur des bâtiments restants, d'après leurs voisins comparables, et la position des fenêtres. Le style des façades dépend du quartier et du type de bâtiment, les couleurs sont tirées d'une palette par quartier quand OpenStreetMap ne les donne pas.
 - **Inventé** : voitures, position des arbres dans les bois. Les monuments sont modélisés à la main, de façon simplifiée.
 

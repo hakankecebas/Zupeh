@@ -18,7 +18,7 @@ export class Monde {
     commun.uBruit.value ??= bruit();
     const m = new Monde(); Object.assign(m, { scene, D, ville, q: qualite, tuiles: new Map(), file: [] });
     m.groupe = new THREE.Group(); scene.add(m.groupe);
-    m.atlas = await atlas(qualite.texture, progres); m.mVille = materiauVille(m.atlas); m.facades = new Facades(D, ville.photos ?? [], qualite);
+    m.atlas = await atlas(qualite.texture, progres); m.facades = new Facades(D, ville.photos ?? []); m.mVille = materiauVille(m.atlas, m.facades.texture);
     const carte = new THREE.DataTexture(D.carteSol, D.sw, D.sh, THREE.RGBAFormat);
     carte.minFilter = THREE.LinearMipmapLinearFilter; carte.magFilter = THREE.LinearFilter; carte.generateMipmaps = true; carte.needsUpdate = true;
     m.mSol = materiauSol(carte, D, ville.config.solRouge); m.mMarq = materiauMarquage();
@@ -42,7 +42,7 @@ export class Monde {
     const cle = j * 1000 + i, t = { i, j, cle, cx: this.D.x0 + i * 256 + 128, cz: this.D.z0 + j * 256 + 128, groupe: new THREE.Group(), decor: null, niveau: 0 };
     const sol = new THREE.Mesh(tuileSol(this.D, i, j), this.mSol); sol.receiveShadow = true; t.groupe.add(sol);
     const g = this.geometrie(i, j);
-    if (g) { const m = t.bati = new THREE.Mesh(g, g.attributes.photo ? materiauVille(this.atlas) : this.mVille); m.castShadow = m.receiveShadow = true; t.groupe.add(m); }
+    if (g) { const m = t.bati = new THREE.Mesh(g, this.mVille); m.castShadow = m.receiveShadow = true; t.groupe.add(m); }
     const q = this.marquages.geometrie(cle);
     if (q) { t.marq = new THREE.Mesh(q, this.mMarq); t.marq.receiveShadow = true; t.marq.renderOrder = 1; t.groupe.add(t.marq); }
     this.groupe.add(t.groupe); this.tuiles.set(cle, t);
@@ -75,7 +75,7 @@ export class Monde {
 
   retirer(t) {
     t.groupe.traverse(m => { if (m.isInstancedMesh) m.dispose(); else if (m.isMesh) m.geometry.dispose(); });
-    this.facades.liberer(t); this.groupe.remove(t.groupe); this.tuiles.delete(t.cle); this.collisions.grilles.delete(t.cle);
+    this.groupe.remove(t.groupe); this.tuiles.delete(t.cle); this.collisions.grilles.delete(t.cle);
   }
 
   physique(t) {
@@ -103,7 +103,6 @@ export class Monde {
     let reste = this.file.length + (this.photos.actualiser(x, z) ? 1 : 0);
     for (const t of this.tuiles.values()) {
       const d = ici(t.cx, t.cz), n = d < this.q.decorPres ? 2 : d < this.q.decorLoin ? 1 : 0;
-      if (this.facades.actualiser(t, d)) reste++;
       if (t.marq) t.marq.visible = d < 420;
       if (d < 130) { if (performance.now() - debut < budget || d < 5) this.physique(t); else reste++; }
       else if (d > 260) this.collisions.grilles.delete(t.cle);
