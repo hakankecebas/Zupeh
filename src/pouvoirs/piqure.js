@@ -22,7 +22,7 @@ export class Piqure extends Pouvoir {
     h.v.lerp(new THREE.Vector3().copy(d).multiplyScalar(this.o.vitesse * (c ? 1 : .6)), 1 - Math.exp(-dt * 14)); h.angleVers(d.x, d.z, dt * 18); h.bouger(dt);
     if (this.temps > (c ? 2.2 : .32) || (h.mur && this.temps > .12)) this.finir(.25);
   }
-  boire(c) { const h = this.h; this.jeu.cibles.piquer(c); h.gagner(this.o.gain); this.jeu.son.piqure(); this.jeu.vue.secouer(.35); this.jeu.fils.onde(c.p, this.dir, '#ff3038'); this.finir(.12); h.v.y = Math.max(h.v.y, 5); }
+  boire(c) { const h = this.h; this.jeu.cibles.piquer(c, this.dir); h.gagner(this.o.gain); this.jeu.son.piqure(); this.jeu.vue.secouer(.35); this.jeu.fils.onde(c.p, this.dir, '#ff3038'); this.finir(.12); h.v.y = Math.max(h.v.y, 5); }
   finir(k) { const h = this.h; this.attente = this.o.recharge; h.v.multiplyScalar(k); const s = this.o.enchaine && h.pouvoirs.find(p => p instanceof this.o.enchaine); if (s && (this.cible || !h.sol)) s.reprendre(); else this.rendre(); }
   pose() { return ['piqure', { elan: Math.atan2(this.dir.y, Math.hypot(this.dir.x, this.dir.z)) }]; }
 }

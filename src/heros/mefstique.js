@@ -57,11 +57,11 @@ export default {
   mouvement: { marche: 3.2, course: 11, saut: 11, gravite: 21 },
   energie: .5,
   pouvoirs: [
-    { classe: VolInsecte, bouton: 'a' },
-    { classe: Piqure, bouton: 'b', options: { enchaine: VolInsecte } },
-    { classe: Essaim, bouton: 'c', options: { enchaine: VolInsecte } },
+    { classe: VolInsecte, bouton: 'bas' },
+    { classe: Piqure, bouton: 'a', options: { enchaine: VolInsecte } },
+    { classe: Essaim, bouton: 'c' },
     { classe: VisionSang, bouton: 'd' },
-    { classe: Supersonique, bouton: 'e', options: { enchaine: VolInsecte } },
+    { classe: Supersonique, bouton: 'b', options: { enchaine: VolInsecte } },
     { classe: Accroche, bouton: null },
   ],
   accessoires: {

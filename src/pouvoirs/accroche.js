@@ -2,7 +2,7 @@
 import { Escalade } from './escalade.js';
 
 export class Accroche extends Escalade {
-  static nom = 'Accroche'; static icone = 'mur'; static geste = 'Pousse contre un mur pour t’y poser. Garde Saut sous un pont pour t’y pendre.';
+  static nom = 'Accroche'; static icone = 'mur'; static geste = 'Pousse contre un mur pour t’y poser. Vole vers le haut sous un pont pour t’y pendre.';
   static battement = -1;
 
   suspendre() {

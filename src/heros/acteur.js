@@ -78,7 +78,7 @@ export class Acteur {
 
   sauter() {
     if (this.controle?.sauter) return this.controle.sauter();
-    if (this.controle || this.air > .15) return;
+    if (this.controle) return; if (this.air > .15) return this.pouvoirs.find(p => p.decoller)?.decoller();
     this.v.y = this.m.saut; this.saute = .24; this.sol = null; this.air = .2; this.jeu.son.souffle(.25);
   }
 

@@ -34,10 +34,10 @@ export class Interface {
   // ---------- en jeu ----------
   partie(pouvoirs, tactile, energie) {
     this.z.className = tactile ? '' : 'souris'; this.z.onclick = null;
-    const boutons = [{ b: 'saut', nom: 'Saut', icone: 'saut' }, ...pouvoirs.filter(p => p.bouton).map(p => ({ b: p.bouton, nom: p.constructor.nom, icone: p.constructor.icone }))];
+    const boutons = [{ b: 'saut', nom: 'Saut', icone: 'saut' }, ...pouvoirs.filter(p => p.bouton).map(p => ({ b: p.bouton, nom: p.constructor.libelle ?? p.constructor.nom, icone: p.constructor.icone }))];
     this.z.innerHTML = `<div class="voile" hidden></div><div class="haut"><div class="lieu"><div>${icone('fleche')}<span><b class="label-large" data-q></b><span class="label" data-l></span></span></div>${energie ? '<div class="energie" role="meter" aria-label="Énergie" aria-valuemin="0" aria-valuemax="100"><span class="label">Énergie</span><div class="sh-bar"><i></i></div></div>' : ''}<div class="vitesse label-large" hidden></div></div><div><button class="lm-ibtn lm-ibtn--tonal" data-act="pause" aria-label="Pause" title="Pause">${icone('pause')}</button><button class="mini" aria-label="Ouvrir la carte" title="Carte"><canvas></canvas></button></div></div>
       <div class="viseur" hidden>${icone('cible')}</div><div class="stick" hidden><i></i></div>
-      <div class="actions">${boutons.map(o => `<button class="lm-ibtn lm-ibtn--tonal" data-b="${o.b}" aria-label="${o.nom}">${icone(o.icone)}</button>`).join('')}</div>`;
+      <div class="actions ${pouvoirs.some(p => p.decoller) ? 'volant' : ''}">${boutons.map(o => `<button class="lm-ibtn lm-ibtn--tonal" data-b="${o.b}" aria-label="${o.nom}">${icone(o.icone)}</button>`).join('')}</div>`;
     const q = s => this.z.querySelector(s); this.e = { q: q('[data-q]'), l: q('[data-l]'), fl: q('.lieu svg'), viseur: q('.viseur'), stick: q('.stick'), en: q('.energie'), vit: q('.vitesse'), voile: q('.voile') }; this.vu = {};
     q('[data-act=pause]').onclick = () => this.jeu.pause(); q('.mini').onclick = () => this.jeu.carte(); this.plan.mini(q('.mini'));
     const E = this.jeu.entrees;
@@ -68,7 +68,7 @@ export class Interface {
   }
   lieux(liste, aller, fermer) { dialog({ title: 'Changer de lieu', sheet: true, onClose: fermer, buttons: [...liste.map(l => [l.nom, 'tonal', () => aller(l)]), ['Fermer', '', () => {}]] }); }
   commandes(pouvoirs, tactile, fermer) {
-    const T = tactile ? { saut: 'Flèche', a: null, b: null, c: null, d: null, e: null } : { saut: 'Espace', a: 'Clic gauche ou Maj', b: 'Clic droit ou E', c: 'F', d: 'R', e: 'C' };
+    const T = tactile ? { saut: 'Flèche', a: null, b: null, c: null, d: null, bas: null } : { saut: 'Espace', a: 'Clic gauche ou Maj', b: 'Clic droit ou E', c: 'F', d: 'R', bas: 'X' };
     const lignes = [['Bouger', tactile ? 'Pouce gauche, n’importe où à gauche.' : 'ZQSD ou les flèches.'], ['Carte', `${tactile ? 'Touche la mini-carte' : 'M'}, puis cherche une adresse ou pose des points.`], ['Regarder', tactile ? 'Glisse à droite, même en tenant un bouton.' : 'La souris.'], ['Sauter', `${tactile ? 'Bouton flèche' : 'Espace'}. Garde appuyé pour aller plus haut.`], ...pouvoirs.map(p => [p.constructor.nom, `${!tactile && T[p.bouton] ? T[p.bouton] + '. ' : ''}${p.constructor.geste}`])];
     dialog({ title: 'Commandes', onClose: fermer, body: `<dl class="touches body-small">${lignes.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`, buttons: [['Compris', 'filled', () => {}]] });
   }

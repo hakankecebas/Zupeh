@@ -80,7 +80,7 @@ class Jeu {
 
   jouer() {
     this.camera.clearViewOffset(); this.son.demarrer(); this.lumignons.montrer(true); this.reperes.montrer(true); this.etat = 'jeu'; this.entrees.actif = true; document.activeElement?.blur?.(); this.ui.partie(this.acteur.pouvoirs, this.entrees.tactile, this.acteur.energie !== null); this.acteur.angle += Math.PI; this.vue.lacet = this.acteur.angle; this.vue.d = 4;      // à l'accueil le héros nous fait face : il se retourne
-    const principal = this.acteur.pouvoirs.find(p => p.bouton === 'a'); if (principal) this.ui.aide(`<b>${principal.constructor.nom}</b> : ${principal.constructor.geste}`, 7000);
+    const principal = this.acteur.pouvoirs.find(p => p.decoller) ?? this.acteur.pouvoirs.find(p => p.bouton === 'a'); if (principal) this.ui.aide(`<b>${principal.constructor.nom}</b> : ${principal.constructor.geste}`, 7000);
   }
   pause() {
     if (this.etat !== 'jeu') return; this.etat = 'pause'; this.entrees.relacher(); this.entrees.actif = false; this.eteindre(); if (document.pointerLockElement) document.exitPointerLock(); this.son.vent(0); this.son.bourdon(0);
@@ -94,7 +94,7 @@ class Jeu {
     if (this.etat !== 'jeu') return; this.etat = 'pause'; this.entrees.relacher(); this.entrees.actif = false; if (document.pointerLockElement) document.exitPointerLock(); this.son.vent(0); this.son.bourdon(0);
     this.ui.plan.ouvrir(this.ui.z, () => this.reprendre());
   }
-  quitter() { this.lumignons.montrer(false); this.reperes.montrer(false); this.ui.plan.m = null; this.etat = 'accueil'; this.acteur.controle?.rendre(); this.eteindre(); this.ui.accueil({ heros: HEROS, villes: VILLES, hero: this.heroId, ville: this.villeId, pret: true }); }
+  quitter() { this.lumignons.montrer(false); this.reperes.montrer(false); this.ui.plan.m = null; this.etat = 'accueil'; this.acteur.controle?.rendre(); this.eteindre(); for (const p of this.acteur.pouvoirs) p.changer?.(false); this.ui.accueil({ heros: HEROS, villes: VILLES, hero: this.heroId, ville: this.villeId, pret: true }); }
   async aller(l) { this.etat = 'pause'; this.entrees.actif = false; this.ui.message(`Direction ${l.nom}…`); await this.charger(l); this.placer({ ...this.monde.degage(l.x + 5, l.z + 5), a: this.vue.lacet }); this.reprendre(); }
   // Vraies adresses de la ville, lues au premier besoin.
   adresses() { const v = VILLES.find(x => x.id === this.villeId); return this.adr ??= fetch(adresseRecherche(v)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => new Adresses(d, this.lieux, v.nom)).catch(e => { this.adr = null; throw e; }); }

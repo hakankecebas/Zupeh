@@ -5,8 +5,9 @@
 //   piloter(dt)    à chaque pas, quand il a la main sur le héros (acteur.controle === this)
 //   animer()       à chaque image, même inactif (effets propres au pouvoir)
 //   detruire()     quand on change de héros
+//   decoller()     second appui sur Saut en l'air (vol)
 //   pose()         [nom de pose, paramètres] pendant qu'il a la main
-// `static` nom / icone / geste servent à l'interface ; `cibles` fait apparaître les drones ; `battement` règle les ailes (1 vol, -1 repliées). Les `options` viennent de la fiche du héros.
+// `static` nom / libelle du bouton / icone / geste servent à l'interface ; `cibles` fait apparaître les drones ; `battement` règle les ailes (1 vol, -1 repliées). Les `options` viennent de la fiche du héros.
 export class Pouvoir {
   static nom = 'Pouvoir'; static icone = 'eclair';
   static options = {};

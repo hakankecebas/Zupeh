@@ -15,9 +15,10 @@ Aucune étape de construction : les fichiers du dépôt sont ceux du site.
 | --- | --- | --- |
 | Bouger | pouce gauche | ZQSD ou flèches |
 | Regarder | glisser à droite | souris |
-| Sauter | bouton flèche | Espace |
+| Sauter, puis voler et monter | bouton flèche, deux fois | Espace, deux fois |
+| Descendre et se poser | flèche vers le bas | X |
 | Pouvoir principal | grand bouton | clic gauche ou Maj |
-| Autres pouvoirs | petits boutons | clic droit ou E, F, R, C |
+| Autres pouvoirs | petits boutons | clic droit ou E, F, R |
 | Carte, adresses et points | toucher la mini-carte | M |
 
 ## Héros

@@ -9,8 +9,8 @@ export default {
   morphologie: { epaules: 1.1, hanches: .92, muscle: 1.12, jambes: 1.04 },
   mouvement: { marche: 3.2, course: 10, saut: 11, gravite: 20 },
   pouvoirs: [
-    { classe: Vol, bouton: 'a' },
-    { classe: Rafale, bouton: 'b' },
+    { classe: Vol, bouton: 'bas' },
+    { classe: Rafale, bouton: 'a' },
   ],
   tissu: { haut: .34, bas: .62, long: 1.15, colonnes: 7, rangs: 11, couleur: '#1b8f93', ancrage: [0, .19, -.1], rugosite: .7 },
   costume: {

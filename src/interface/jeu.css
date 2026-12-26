@@ -42,7 +42,10 @@ html,body{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:
 .actions [data-b=b]{right:8px;bottom:96px}
 .actions [data-b=c]{right:92px;bottom:88px}
 .actions [data-b=d]{right:8px;bottom:180px}
-.actions [data-b=e]{right:92px;bottom:172px}
+.actions [data-b=bas]{right:92px;bottom:0}
+.actions.volant [data-b=saut]{right:0;width:88px;height:88px}
+.actions.volant [data-b=a]{right:8px;bottom:96px;width:72px;height:72px}
+.actions.volant [data-b=b]{right:92px;bottom:172px}
 .actions button.bas{background:var(--primary);color:var(--on-primary)}
 .stick{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:color-mix(in srgb,var(--surface-container) 55%,transparent)}
 .stick i{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:var(--secondary-container)}

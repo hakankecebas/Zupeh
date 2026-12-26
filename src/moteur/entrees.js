@@ -1,6 +1,6 @@
 // Clavier, souris, manette et tactile ramenés aux mêmes commandes : un axe, la vue, et six boutons.
-const TOUCHES = { Space: 'saut', ShiftLeft: 'a', ShiftRight: 'a', KeyE: 'b', KeyF: 'c', KeyR: 'd', KeyC: 'e' };
-const BOUTONS = ['saut', 'a', 'b', 'c', 'd', 'e'];
+const TOUCHES = { Space: 'saut', ShiftLeft: 'a', ShiftRight: 'a', KeyE: 'b', KeyF: 'c', KeyR: 'd', KeyX: 'bas', ControlLeft: 'bas' };
+const BOUTONS = ['saut', 'a', 'b', 'c', 'd', 'bas'];
 
 export class Entrees {
   constructor(zone) {
@@ -45,7 +45,7 @@ export class Entrees {
     if (m) {
       const z = v => Math.abs(v) < .16 ? 0 : v; if (z(m.axes[0]) || z(m.axes[1])) { a.x = m.axes[0]; a.y = -m.axes[1]; }
       this.vue.x += z(m.axes[2]) * dt * 3; this.vue.y += z(m.axes[3]) * dt * 2.2;
-      this.manette ??= {}; for (const [i, n] of [[0, 'saut'], [7, 'a'], [6, 'b'], [2, 'c'], [3, 'd'], [5, 'e']]) { const b = !!m.buttons[i]?.pressed; if (b !== !!this.manette[n]) { this.manette[n] = b; this.bouton(n, b); } }
+      this.manette ??= {}; for (const [i, n] of [[0, 'saut'], [7, 'a'], [6, 'b'], [2, 'c'], [3, 'd'], [1, 'bas']]) { const b = !!m.buttons[i]?.pressed; if (b !== !!this.manette[n]) { this.manette[n] = b; this.bouton(n, b); } }
     }
   }
 }

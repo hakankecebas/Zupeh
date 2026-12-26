@@ -1,15 +1,16 @@
-// Se défaire en nuée : plus rapide, plus mince, et chaque drone traversé est piqué.
+// Se défaire en nuée, sans rien changer aux commandes. Second appui : forme normale. Les cibles frôlées sont piquées.
 import * as THREE from 'three';
 import { Pouvoir } from './base.js';
 
 const N = 260;
 export class Essaim extends Pouvoir {
-  static nom = 'Essaim'; static icone = 'essaim'; static geste = 'Change-toi en nuée. Elle pique tous les drones qu’elle traverse et coûte un peu d’énergie.';
-  static options = { duree: 1.5, vitesse: 40, cout: .2, gain: .2, enchaine: null };
+  static nom = 'Essaim'; static icone = 'essaim'; static geste = 'Change-toi en nuée, puis appuie encore pour reprendre ta forme. La nuée pique ceux qu’elle frôle.';
+  static options = { gain: .2 }; static cibles = true;
 
-  debut() {
-    const h = this.h; if (h.controle === this) return; if (h.energie < this.o.cout) return this.jeu.ui.aide('Pas assez d’énergie. Pique un drone.', 2200);
-    h.depenser(this.o.cout); this.temps = 0; h.sol = null; this.prendre(); this.rayon0 = h.rayon; h.rayon = .22; h.racine.visible = false; this.nuee(); this.jeu.son.souffle(1.2);
+  debut() { this.changer(!this.active); this.jeu.son.souffle(1.2); }
+  changer(oui) {
+    if (oui === !!this.active) return; const h = this.h; this.active = oui; this.temps = 0; h.racine.visible = !oui;
+    if (oui) { this.rayon0 = h.rayon; h.rayon = .24; this.nuee(); } else { h.rayon = this.rayon0; this.jeu.scene.remove(this.m); this.jeu.fils.onde(h.p.clone().setY(h.p.y + 1), new THREE.Vector3(0, 1, 0), '#ff3038'); }
   }
   nuee() {
     if (!this.m) {
@@ -19,17 +20,13 @@ export class Essaim extends Pouvoir {
     }
     this.jeu.scene.add(this.m);
   }
-  liberer() { const h = this.h; h.rayon = this.rayon0 ?? h.rayon; h.racine.visible = true; if (this.m) this.jeu.scene.remove(this.m); }
-  detruire() { this.m?.geometry.dispose(); this.m?.material.dispose(); }
-  piloter(dt) {
-    const h = this.h, d = this.jeu.camera.getWorldDirection(new THREE.Vector3()); this.temps += dt;
-    h.v.lerp(d.multiplyScalar(this.o.vitesse), 1 - Math.exp(-dt * 7)); h.angleVers(h.v.x, h.v.z, dt * 10); h.bouger(dt);
-    for (const c of this.jeu.cibles.autour(h.p, 2.6)) { this.jeu.cibles.piquer(c); h.gagner(this.o.gain); this.jeu.son.piqure(); }
-    if (this.temps > this.o.duree) { const s = this.o.enchaine && h.pouvoirs.find(p => p instanceof this.o.enchaine); h.v.multiplyScalar(.6); s ? s.reprendre() : this.rendre(); }
+  detruire() { this.changer(false); this.m?.geometry.dispose(); this.m?.material.dispose(); }
+  veille(dt) {
+    if (!this.active) return; this.temps += dt; if ((this.n = (this.n ?? 0) + 1) % 8) return;
+    for (const c of this.jeu.cibles.autour(this.h.p, 2)) { this.jeu.cibles.piquer(c, this.h.v); this.h.gagner(this.o.gain); this.jeu.son.piqure(); }
   }
   animer() {
-    if (this.h.controle !== this) return; const h = this.h, t = this.temps, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), E = new THREE.Euler(), k = Math.min(1, t * 5, (this.o.duree - t) * 5) * 1.25 + .25, r = Math.min(1.1, h.v.length() / 40);
+    if (!this.active) return; const h = this.h, t = this.temps, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), E = new THREE.Euler(), k = Math.min(1, t * 5) * .75 + .25, r = Math.min(1.1, h.v.length() / 40);
     this.g.forEach((g, i) => { const w = t * g.v + g.f; P.set(g.x * k + Math.sin(w) * .22, 1 + g.y * k + Math.sin(w * 1.3) * .2, g.z * k + Math.cos(w * .9) * .22); P.x -= h.v.x * .018 * r * (i % 7) / 2; P.y -= h.v.y * .018 * r * (i % 7) / 2; P.z -= h.v.z * .018 * r * (i % 7) / 2; this.m.setMatrixAt(i, M.compose(P.add(h.p), Q.setFromEuler(E.set(Math.sin(w) * .6, h.angle + Math.sin(w * .7) * .8, Math.sin(w * 5) * .8)), S)); }); this.m.instanceMatrix.needsUpdate = true;
   }
-  pose() { return ['insecte', { vitesse: 30 }]; }
 }
