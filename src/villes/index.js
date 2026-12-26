@@ -11,8 +11,8 @@ export async function configurer(v, D) {
   const { monuments } = await v.monuments();
   const photos = await Promise.all((config.photos ?? []).map(async p => {
     const [x, z] = projeter(p.centre, config.origine), f = s => url(`./${v.id}/photos/${p.id}-${s}`).href;
-    const arbres = await fetch(f('arbres.json')).then(r => r.ok ? r.json() : null).catch(() => null);
-    return { x, z, cote: p.cote, arbres, adresse: taille => f(taille + '.jpg') };
+    const [arbres, facades] = await Promise.all(['arbres.json', 'facades.json'].map(n => fetch(f(n)).then(r => r.ok ? r.json() : null).catch(() => null)));
+    return { x, z, cote: p.cote, arbres, facades, adresse: taille => f(taille + '.jpg') };
   }));
   return { v, config, monuments, photos };
 }

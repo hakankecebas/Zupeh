@@ -22,19 +22,20 @@ vec4 photo(vec2 p, float flou){
 
 export function materiauVille(atlas) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.FrontSide });
+  m.facades = { value: null }; m.presence = { value: 0 };      // photos des murs, propres à une tuile
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, commun, { uAlbedo: { value: atlas.albedo }, uRelief: { value: atlas.relief } });
+    Object.assign(s.uniforms, commun, { uAlbedo: { value: atlas.albedo }, uRelief: { value: atlas.relief }, uFacades: m.facades, uPresence: m.presence });
     s.vertexShader = remplacer(s.vertexShader, [
       ['#include <common>', `#include <common>
-attribute vec4 teinte; attribute vec4 genre;
+attribute vec4 teinte; attribute vec4 genre; attribute vec2 photo; varying vec2 vPhoto;
 varying vec2 vUvF; varying vec3 vMonde, vNorm; varying vec4 vTeinte; flat varying vec4 vGenre;`],
-      ['#include <begin_vertex>', VERT_MONDE + ' vUvF = uv; vNorm = normal; vTeinte = teinte; vGenre = genre;'],
+      ['#include <begin_vertex>', VERT_MONDE + ' vUvF = uv; vNorm = normal; vTeinte = teinte; vGenre = genre; vPhoto = photo;'],
     ]);
     s.fragmentShader = remplacer(s.fragmentShader, [
       ['#include <common>', `#include <common>
 precision highp sampler2DArray;
 uniform sampler2DArray uAlbedo, uRelief; uniform sampler2D uBruit; uniform float uNuit;
-varying vec2 vUvF; varying vec3 vMonde, vNorm; varying vec4 vTeinte; flat varying vec4 vGenre;
+varying vec2 vUvF, vPhoto; varying vec3 vMonde, vNorm; varying vec4 vTeinte; flat varying vec4 vGenre; uniform sampler2D uFacades; uniform float uPresence;
 vec4 gRel; vec3 gT, gB, gN; float gLum, gMetal;
 ${HASH}
 ${PHOTO}`],
@@ -78,6 +79,11 @@ ${PHOTO}`],
     c = mix(c, mix(vec3(.02, .025, .03), vec3(.32, .29, .24), step(.72, h2) * .5), gRel.a * .75);
     gLum = gRel.a * step(1. - .55 * uNuit, h) * (.35 + h2); gMetal = gRel.a * .55 * (style == 4. ? 1.25 : 1.);
     if (style == 4.) c = mix(c, coul * .35, gRel.a * .6);
+  }
+  if (uPresence > .5 && vPhoto.x > 0.) {   // vraie façade : le sombre y est surtout du vitrage
+    vec3 ph = texture2D(uFacades, vPhoto).rgb; float vitre = 1. - smoothstep(.02, .09, dot(ph, vec3(.3, .6, .1)));
+    c = ph * (.88 + .24 * n3); gRel = vec4(.5, .5, mix(.9, .3, vitre), 0.); gMetal = .3 * vitre;
+    gLum = type == 0 && vUvF.y > 0. ? vitre * step(1. - .5 * uNuit, hash(floor(vUvF) + graine + 7.)) * .3 : 0.;
   }
   diffuseColor.rgb = c;`],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRel.b, .06, 1.);'],

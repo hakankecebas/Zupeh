@@ -3,7 +3,7 @@ import { Batisseur, STYLE, TYPE, TRAVEE } from './batisseur.js';
 
 const PIERRE = [214, 204, 184];
 
-export function poserBatiment(B, D, b, detail) {
+export function poserBatiment(B, D, b, detail, photos) {
   const { x: X, z: Z } = D.contours, A = D.t.aretes, haut = b.base + b.h, bas = b.hMin ? b.base + b.hMin : b.bas;
   const hEtage = (b.h - b.hMin) / b.etages, ancien = b.style <= 2, plat = b.plat, base = b.base + b.hMin;
   const acrotere = plat && detail && b.h > 5 && !b.hMin ? .7 : 0;
@@ -17,15 +17,15 @@ export function poserBatiment(B, D, b, detail) {
       const p = k + i, q = k + (i + 1) % n;
       const ax = X[p] / D.q, az = Z[p] / D.q, bx = X[q] / D.q, bz = Z[q] / D.q, L = Math.hypot(bx - ax, bz - az);
       if (L < .05) continue;
-      const vitre = b.style === STYLE.bureau, uni = e === 1 || (L < 1.5 && !vitre);
+      const vitre = b.style === STYLE.bureau, uni = e === 1 || (L < 1.5 && !vitre), coul = photos?.teinte(p, b.facade) ?? b.facade;
       B.mur(ax, az, bx, bz, bas, bas, haut + acrotere, haut + acrotere, {
-        ...o, type: uni ? TYPE.uni : TYPE.facade, travees: vitre ? Math.max(.34, Math.round(L / TRAVEE[4] * 3) / 3) : undefined,
+        ...o, coul, photo: photos?.mur(p), type: uni ? TYPE.uni : TYPE.facade, travees: vitre ? Math.max(.34, Math.round(L / TRAVEE[4] * 3) / 3) : undefined,
       });
       const nx = (bz - az) / L, nz = -(bx - ax) / L;
       if (acrotere) {                               // muret de toit-terrasse, avec son épaisseur
         const t = .28, y = haut + acrotere, ia = [ax - nx * t, az - nz * t], ib = [bx - nx * t, bz - nz * t];
         B.quad([ax, y, az], [ia[0], y, ia[1]], [ib[0], y, ib[1]], [bx, y, bz], [0, 1, 0], [[0, 0], [0, .1], [1, .1], [1, 0]], PIERRE, b.graine);
-        B.mur(ib[0], ib[1], ia[0], ia[1], haut, haut, y, y, { coul: b.facade, graine: b.graine, style: 6 });
+        B.mur(ib[0], ib[1], ia[0], ia[1], haut, haut, y, y, { coul, graine: b.graine, style: 6 });
       } else if (!plat && detail && e === 0 && L > 1.2) {   // corniche / avant-toit
         const t = ancien ? .45 : .35, y1 = haut + .02, y0 = haut - (ancien ? .42 : .16);
         const oa = [ax + nx * t, az + nz * t], ob = [bx + nx * t, bz + nz * t], c = ancien ? PIERRE : [150, 120, 95];
