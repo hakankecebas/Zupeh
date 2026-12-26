@@ -35,3 +35,13 @@ test('les hauteurs remesurées sont appliquées aux bons bâtiments', async () =
   for (let i = 0; i < H.length; i += 2) { const k = rang.get(H[i]), b = D.bat[k]; assert.ok(b, 'bâtiment inconnu'); assert.equal(b.h, H[i + 1] / 20); assert.ok(b.h > 2 && b.h < avant[k] * 2 && b.etages >= 1); }
   assert.equal(D.bat.filter((b, i) => b.h !== avant[i]).length, H.length / 2);
 });
+
+test('les murets, clôtures et haies restent dans leur quartier et à bonne hauteur', () => {
+  for (const { id, cote } of config.photos) {
+    const L = JSON.parse(fs.readFileSync(new URL(`photos/${id}-limites.json`, lyon))); assert.ok(L.length > 50);
+    for (const [genre, r, v, b, ...p] of L) {
+      assert.ok(genre >= 0 && genre <= 2 && Math.max(r, v, b) <= 255 && p.length >= 6 && p.length % 3 === 0);
+      for (let i = 0; i < p.length; i += 3) assert.ok(p[i] >= 0 && p[i] <= cote * 10 && p[i + 1] >= 0 && p[i + 1] <= cote * 10 && p[i + 2] >= 3 && p[i + 2] <= 100);
+    }
+  }
+});

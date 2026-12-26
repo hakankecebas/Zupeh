@@ -70,6 +70,10 @@ ${PHOTO}`],
   if (type == 2 || type == 3) { float mousse = smoothstep(.55, .8, texture2D(uBruit, vMonde.xz / 23.).b); c = mix(c, c * vec3(.62, .66, .5), mousse * .6); }
   if (type == 2) c = mix(vec3(dot(c, vec3(.35, .5, .15))), c, .84) * vec3(1.12, 1.08, .98);
   gLum = 0.; gMetal = type == 5 ? .55 : type == 6 ? .9 : type == 4 ? .35 : 0.;
+  if (type == 8) {   // haie taillée : feuillage en touffes
+    vec2 f = abs(gN.y) > .7 ? vMonde.xz : w; vec4 t1 = texture2D(uBruit, f / 1.3), t2 = texture2D(uBruit, f * 1.7); float t = t1.r * .45 + t1.a * .2 + t2.a * .35;
+    c = coul * mix(.35, 1.7, t) * vec3(.95 + .2 * n1, 1., .9); gRel = vec4(t1.g * .7 + .15, t2.b * .7 + .15, .95, 0.);
+  }
   if (type == 6) { c = vec3(1., .71, .26); gRel = vec4(.5, .5, .28, 0.); }
   if (type >= 2 && type <= 4 && gN.y > .5) {   // vrais toits
     vec4 ph = photo(vMonde.xz, 0.); c = mix(c, ph.rgb * (.86 + .28 * n3), ph.a); gMetal *= 1. - ph.a; gRel.b = mix(gRel.b, .9, ph.a);
