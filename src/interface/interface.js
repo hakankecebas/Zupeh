@@ -18,7 +18,7 @@ export class Interface {
       <h2 class="label-large sh-soft">Ta ville</h2>
       <div class="liste" data-liste="ville">${villes.map(v => this.carte(v.id, v.nom, v.texte, v.id === ville, '<span hidden></span>')).join('')}</div>
       <div data-zone="bas">${pret ? btn('Jouer', 'filled', 'data-act="jouer" style="width:100%"') : this.jauge()}</div>
-      <p class="label sh-soft sh-center">Plan de la ville : © contributeurs OpenStreetMap, IGN</p></section>`;
+      <p class="label sh-soft sh-center">Plan de la ville : © contributeurs OpenStreetMap, IGN${villes.find(v => v.id === ville)?.sources ?? ''}</p></section>`;
     this.z.onclick = e => {
       const c = e.target.closest('.choix'), a = e.target.closest('[data-act]')?.dataset.act;
       if (c) { const l = c.parentElement; for (const b of l.children) b.setAttribute('aria-pressed', b === c), b.lastElementChild.hidden = b !== c; this.jeu.choisir(l.dataset.liste, c.dataset.id); if (l.dataset.liste === 'hero') this.z.querySelector('[data-texte]').textContent = heros.find(h => h.id === c.dataset.id).texte; }
