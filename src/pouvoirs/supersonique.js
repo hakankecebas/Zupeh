@@ -8,7 +8,7 @@ export class Supersonique extends Pouvoir {
   static options = { vitesse: 390, acceleration: 210, cout: .05, enchaine: null }; static battement = 1;
 
   debut() {
-    const h = this.h; if (h.controle === this) { this.frein = false; return; } if (h.energie !== null && h.energie < .05) return this.jeu.ui.aide('Pas assez d’énergie. Pique un drone.', 2200);
+    const h = this.h; if (h.controle === this) { this.frein = false; return; } if (h.energie !== null && h.energie < .05) return this.jeu.ui.aide('Pas assez d’énergie. Pique quelqu’un.', 2200);
     this.V = Math.max(30, h.v.length()); this.frein = false; this.passe = false; h.sol = null; h.v.y = Math.max(h.v.y, 8); this.dir = this.jeu.camera.getWorldDirection(new THREE.Vector3()); this.prendre(); this.jeu.son.souffle(1.6);
   }
   fin() { if (this.h.controle === this) this.frein = true; }

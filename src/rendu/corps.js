@@ -92,12 +92,13 @@ function peau(L, os, pas) {
   return g;
 }
 
-export function creerCorps(heros, pas = .0135) {
+// modele : un corps déjà fabriqué pour la même fiche, dont on partage la peau et le costume.
+export function creerCorps(heros, pas = .0135, modele = null) {
   const m = heros.morphologie ?? {}, J = squelette(m), noms = Object.keys(J), os = {};
   for (const n of noms) { const b = os[n] = new THREE.Bone(), pa = J[n].parent; b.name = n; b.position.copy(J[n].p); if (pa) { b.position.sub(J[pa].p); os[pa].add(b); } }
-  const mat = new THREE.MeshPhysicalMaterial({ roughness: .55, clearcoat: heros.costume.vernis ?? .15, clearcoatRoughness: .4, sheen: .4, sheenRoughness: .5, sheenColor: new THREE.Color('#ffffff') });
-  mat.customProgramCacheKey = () => 'heros-' + heros.id;      // un shader par costume
-  mat.onBeforeCompile = s => {
+  const mat = modele?.maille.material ?? new THREE.MeshPhysicalMaterial({ roughness: .55, clearcoat: heros.costume.vernis ?? .15, clearcoatRoughness: .4, sheen: .4, sheenRoughness: .5, sheenColor: new THREE.Color('#ffffff') });
+  if (!modele) mat.customProgramCacheKey = () => 'heros-' + heros.id;      // un shader par costume
+  if (!modele) mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, commun);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 repos; varying vec3 vR; varying vec3 vRN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = repos; vRN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -111,7 +112,7 @@ ${heros.costume.glsl}
   vec2 q = vec2(vR.x + vR.z, vR.y) * 420.; float net = 1. - smoothstep(.3, 1.2, fwidth(q.x) + fwidth(q.y)); coul *= 1. - .16 * net * (sin(q.x) * sin(q.y) * .5 + .5); diffuseColor.rgb = coul;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMet;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gLueur;');
   };
-  const maille = new THREE.SkinnedMesh(peau(volumes(J, m), noms, pas), mat); maille.castShadow = maille.receiveShadow = true; maille.frustumCulled = false;
+  const maille = new THREE.SkinnedMesh(modele?.maille.geometry ?? peau(volumes(J, m), noms, pas), mat); maille.castShadow = maille.receiveShadow = true; maille.frustumCulled = false;
   const racine = new THREE.Group(); racine.add(os.bassin, maille); racine.updateMatrixWorld(true);
   maille.bind(new THREE.Skeleton(noms.map(n => os[n])));
   return { racine, os, J, maille, hauteurBassin: J.bassin.p.y };

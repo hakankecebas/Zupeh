@@ -61,6 +61,8 @@ export class Interface {
   viseur(p) { const v = this.e?.viseur; if (!v) return; v.hidden = !p; if (p) v.style.transform = `translate(${p.x}px,${p.y}px)`; }
   aide(texte, ms = 5200) { this.z.querySelector('.aide')?.remove(); if (!texte) return; const d = document.createElement('div'); d.className = 'lm-banner aide'; d.setAttribute('role', 'status'); d.innerHTML = `<span>${texte}</span>`; this.z.append(d); clearTimeout(this.minuteur); this.minuteur = setTimeout(() => d.remove(), ms); }
   eclat() { this.z.querySelector('.eclat')?.remove(); const d = document.createElement('div'); d.className = 'eclat'; this.z.append(d); setTimeout(() => d.remove(), 550); }
+  // Paroles au-dessus d'un personnage.
+  bulle(b) { let e = this.z.querySelector('.bulle'); if (!b) return void e?.remove(); if (!e) { e = document.createElement('div'); e.className = 'bulle body-small'; e.setAttribute('role', 'status'); this.z.append(e); } if (e.textContent !== b.texte) e.textContent = b.texte; const l = Math.min(110, innerWidth / 2 - 8); e.style.transform = `translate(${Math.max(l + 8, Math.min(innerWidth - l - 8, b.x))}px,${Math.max(230, b.y)}px) translate(-50%,-100%)`; }
   message(t) { toast(t); }
 
   pause(o) {

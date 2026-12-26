@@ -34,8 +34,8 @@ function fondre(L, noms) {
   a('position', pos, 3); a('normal', nor, 3); a('color', col, 3); a('matiere', mat, 3); a('skinIndex', si, 4); a('skinWeight', sw, 4); return g;
 }
 
-function matierePieces() {
-  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: .5, clearcoatRoughness: .2, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'pieces';
+function matierePieces(vernis = .5) {
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: vernis, clearcoatRoughness: .2, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'pieces';
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 matiere; varying vec3 vMat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = matiere;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMat;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMat.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vMat.z;');
@@ -67,9 +67,9 @@ void main(){
 }` });
 
 export class Accessoires {
-  constructor(corps, fiche) {
+  constructor(corps, fiche, modele = null) {
     this.c = corps; this.ailes = []; this.t = 0; const noms = Object.keys(corps.J);
-    if (fiche.pieces) { const { L, o } = atelier(corps.J); fiche.pieces(o); this.maille = new THREE.SkinnedMesh(fondre(L, noms), matierePieces()); this.maille.castShadow = this.maille.receiveShadow = true; this.maille.frustumCulled = false; corps.racine.add(this.maille); this.maille.bind(corps.maille.skeleton, corps.maille.bindMatrix); }
+    if (fiche.pieces) { const { L, o } = atelier(corps.J); if (!modele) fiche.pieces(o); this.maille = modele ? new THREE.SkinnedMesh(modele.maille.geometry, modele.maille.material) : new THREE.SkinnedMesh(fondre(L, noms), matierePieces(fiche.vernis)); this.maille.castShadow = this.maille.receiveShadow = true; this.maille.frustumCulled = false; corps.racine.add(this.maille); this.maille.bind(corps.maille.skeleton, corps.maille.bindMatrix); }
     if (fiche.ailes) { const m = this.mAile = matiereAile(fiche.ailes); for (const p of fiche.ailes.paires) { const g = aile(p); for (const s of [1, -1]) { const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.position.set(p.racine[0] * s, p.racine[1], p.racine[2]).sub(corps.J.torse.p); e.scale.x = s; e.rotation.order = 'ZYX'; corps.os.torse.add(e); this.ailes.push({ e, s, p }); } } }
     this.bat = 0;
   }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Pouvoir } from './base.js';
 
 export class Piqure extends Pouvoir {
-  static nom = 'Piqûre'; static icone = 'dard'; static geste = 'Vise un drone : tu fonces, tu piques et tu bois son énergie.';
+  static nom = 'Piqûre'; static icone = 'dard'; static geste = 'Vise un président ou un drone : tu fonces, tu piques et tu bois son énergie.';
   static options = { portee: 85, vitesse: 58, gain: .34, recharge: .35, enchaine: null };
   static cibles = true; static battement = 1;
 

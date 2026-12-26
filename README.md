@@ -23,7 +23,7 @@ Aucune étape de construction : les fichiers du dépôt sont ceux du site.
 
 ## Héros
 
-- **Mefstique**, l'homme moustique : il vole, passe le mur du son, pique des drones, boit leur énergie, s'accroche aux murs et aux plafonds, se change en essaim et voit les drones à travers les murs.
+- **Mefstique**, l'homme moustique : il vole, passe le mur du son, pique des drones et des présidents de club, boit leur énergie, s'accroche aux murs et aux plafonds, se change en essaim et voit les drones à travers les murs.
 - **Canut** et **Mistral** : héros provisoires, qui montrent d'autres pouvoirs.
 
 ## Organisation
@@ -34,6 +34,7 @@ Aucune étape de construction : les fichiers du dépôt sont ceux du site.
 | `src/pouvoirs/` | un fichier par pouvoir, réutilisable d'un héros à l'autre |
 | `src/villes/` | un dossier par ville : réglages, données, monuments |
 | `src/ville/` | construit n'importe quelle ville : bâtiments, sol, quais, ponts, arbres, circulation |
+| `src/personnages/` | une fiche par passant : corps, costume, répliques |
 | `src/moteur/` | collisions, caméra, commandes, son, qualité graphique |
 | `src/rendu/` | textures, matériaux, ciel, corps et animations |
 | `src/interface/` | écrans et surcouche, avec le design system Lumen (`lumen/`) |
@@ -48,7 +49,7 @@ Un nouveau pouvoir est une classe qui étend `src/pouvoirs/base.js` : le fichier
 
 ### Ajouter une ville
 
-1. Créer `src/villes/<id>/ville.json` (centre, emprise, quartiers, lieux) et `monuments.js`.
+1. Créer `src/villes/<id>/ville.json` (centre, emprise, quartiers, lieux, personnages) et `monuments.js`.
 2. Fabriquer les données :
 
 ```sh

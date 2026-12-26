@@ -13,10 +13,11 @@ function forme() {
 }
 
 export class Cibles {
-  constructor(jeu) {
+  constructor(jeu, autres = []) {
+    this.autres = autres;      // autres cibles possibles : {etat, p, piquer(direction)}
     this.jeu = jeu; this.t = 0; this.l = Array.from({ length: N }, () => ({ etat: 'libre', p: new THREE.Vector3(), attente: 0 })); const g = forme();
     this.maille = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .2, emissive: '#ffffff', emissiveIntensity: .05 }), N); this.maille.castShadow = true;
-    this.halo = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying float f; void main(){ vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.); vec3 n = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); f = max(0., dot(n, normalize(-p.xyz))); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float f; void main(){ gl_FragColor = vec4(mix(vec3(1., .05, .08), vec3(1., .75, .35), f * f) * pow(f, 1.5), 1.); }' }), N);
+    this.halo = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying float f; void main(){ vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.); vec3 n = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); f = max(0., dot(n, normalize(-p.xyz))); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float f; void main(){ gl_FragColor = vec4(mix(vec3(1., .05, .08), vec3(1., .75, .35), f * f) * pow(f, 1.5), 1.); }' }), N + autres.length);
     for (const m of [this.maille, this.halo]) { m.frustumCulled = false; m.visible = false; jeu.scene.add(m); } this.halo.renderOrder = 20;
   }
   montrer(oui) { this.actif = this.maille.visible = oui; if (!oui) this.reveler(false); }
@@ -29,13 +30,14 @@ export class Cibles {
     for (let i = 0; i < 6; i++) if (m.collisions.rayon(c.p0, { x: Math.cos(i * 1.05), y: 0, z: Math.sin(i * 1.05) }, 3.2, false)) return;      // place libre autour
     c.p.copy(c.p0); c.f = Math.random() * 6.28; c.a = 0; c.k = 0; c.etat = 'vol';
   }
-  piquer(c) { c.etat = 'chute'; c.v = 1; c.temps = 0; c.nb = (c.nb ?? 0) + 1; this.pris = (this.pris ?? 0) + 1; }
-  autour(p, r) { return this.l.filter(c => c.etat === 'vol' && Math.hypot(c.p.x - p.x, c.p.y - p.y - 1, c.p.z - p.z) < r); }
+  get toutes() { return this.autres.length ? [...this.l, ...this.autres] : this.l; }
+  piquer(c, d) { if (c.piquer) return c.piquer(d); c.etat = 'chute'; c.v = 1; c.temps = 0; c.nb = (c.nb ?? 0) + 1; this.pris = (this.pris ?? 0) + 1; }
+  autour(p, r) { return this.toutes.filter(c => c.etat === 'vol' && Math.hypot(c.p.x - p.x, c.p.y - p.y - 1, c.p.z - p.z) < r); }
 
   // La cible la plus proche du centre de l'écran, si rien ne la cache.
   visee(cam, h, portee) {
     const f = cam.getWorldDirection(new THREE.Vector3()), o = { x: h.x, y: h.y + 1.3, z: h.z }; let mieux = null, m = .8;
-    for (const c of this.l) { if (c.etat !== 'vol') continue; P.copy(c.p).sub(cam.position).normalize(); const s = P.dot(f); if (s < m) continue; const d = S.copy(c.p).sub(o), l = d.length(); if (l > portee) continue; if (this.jeu.monde.collisions.rayon(o, d.divideScalar(l), l - .6)) continue; m = s; mieux = c; }
+    for (const c of this.toutes) { if (c.etat !== 'vol') continue; P.copy(c.p).sub(cam.position).normalize(); const s = P.dot(f); if (s < m) continue; const d = S.copy(c.p).sub(o), l = d.length(); if (l > portee) continue; if (this.jeu.monde.collisions.rayon(o, d.divideScalar(l), l - .6)) continue; m = s; mieux = c; }
     return mieux;
   }
 
@@ -49,6 +51,7 @@ export class Cibles {
       const k = c.etat === 'libre' ? 0 : c.k; this.maille.setMatrixAt(i, M.compose(c.p, Q.setFromEuler(E), S.setScalar(k * 1.6)));
       this.maille.setColorAt(i, C.set(c.etat === 'chute' ? '#5a4a4a' : '#ffffff')); if (this.halo.visible) this.halo.setMatrixAt(i, M.compose(c.p, Q.identity(), S.setScalar(c.etat === 'vol' ? k * Math.max(1, c.p.distanceTo(oeil) * .032) * (1 + .12 * Math.sin(t * 6)) : 0)));
     });
+    if (this.halo.visible) this.autres.forEach((c, i) => this.halo.setMatrixAt(N + i, M.compose(c.p, Q.identity(), S.setScalar(c.etat === 'vol' ? Math.max(1, c.p.distanceTo(oeil) * .032) : 0))));
     this.maille.instanceMatrix.needsUpdate = true; this.maille.instanceColor.needsUpdate = true; this.halo.instanceMatrix.needsUpdate = true;
   }
 }

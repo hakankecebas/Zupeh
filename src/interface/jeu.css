@@ -32,6 +32,7 @@ html,body{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:
 .eclat{position:absolute;inset:0;background:var(--on-light);animation:eclat .5s ease-out forwards}
 @keyframes eclat{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.eclat{opacity:.3}}
+.bulle{position:absolute;left:0;top:0;width:max-content;max-width:220px;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--surface);color:var(--on-surface);font-weight:500;text-align:center}
 .voile{position:absolute;inset:0;background:color-mix(in srgb,var(--light-red) 20%,transparent)}
 
 .actions{position:absolute;right:calc(var(--space-4) + env(safe-area-inset-right));bottom:calc(var(--space-5) + env(safe-area-inset-bottom));width:168px;height:176px}

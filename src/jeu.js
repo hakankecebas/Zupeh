@@ -15,6 +15,8 @@ import { choisir, NIVEAUX } from './moteur/qualite.js';
 import { Interface } from './interface/interface.js';
 import { Lumignons } from './lumignons.js';
 import { Cibles } from './cibles.js';
+import { Passants } from './passants.js';
+import { PERSONNAGES } from './personnages/index.js';
 import { Reperes } from './reperes.js';
 import { Adresses } from './adresses.js';
 import { distance } from './interface/carte.js';
@@ -61,7 +63,7 @@ class Jeu {
       this.monde = await Monde.creer(this.scene, D, ville, this.qualite, p => ui.progres(.5 + p * .15));
       this.ciel = new Ciel(this.scene, this.rendu, this.qualite); this.ciel.regler(this.moment);
       await this.charger(this.depart, p => ui.progres(.65 + p * .35, 'Construction des quartiers…'));
-      this.lumignons = new Lumignons(this, this.lieux, v.id); this.lumignons.montrer(false); this.cibles = new Cibles(this); this.reperes = new Reperes(this, v.id); this.incarner(); this.placer(this.depart); ui.pret(); this.pret = true;
+      this.lumignons = new Lumignons(this, this.lieux, v.id); this.lumignons.montrer(false); this.passants = new Passants(this, (ville.config.personnages ?? []).map(id => PERSONNAGES[id])); this.cibles = new Cibles(this, this.passants.l); this.reperes = new Reperes(this, v.id); this.incarner(); this.placer(this.depart); ui.pret(); this.pret = true;
       this.avant = performance.now(); this.rendu.setAnimationLoop(() => this.boucle());
     } catch (e) { console.error(e); this.ui.erreur('Le chargement a échoué. Vérifie ta connexion.'); }
   }
@@ -79,7 +81,7 @@ class Jeu {
   placer({ x, z, a }) { const y = this.monde.collisions.appui(x, z); this.acteur.placer(x, y + .02, z, a ?? 0); this.vue.lacet = a ?? 0; this.vue.tangage = .14; this.vue.poser(this.acteur.p); }
 
   jouer() {
-    this.camera.clearViewOffset(); this.son.demarrer(); this.lumignons.montrer(true); this.reperes.montrer(true); this.etat = 'jeu'; this.entrees.actif = true; document.activeElement?.blur?.(); this.ui.partie(this.acteur.pouvoirs, this.entrees.tactile, this.acteur.energie !== null); this.acteur.angle += Math.PI; this.vue.lacet = this.acteur.angle; this.vue.d = 4;      // à l'accueil le héros nous fait face : il se retourne
+    this.camera.clearViewOffset(); this.son.demarrer(); this.lumignons.montrer(true); this.reperes.montrer(true); this.passants.montrer(true); this.etat = 'jeu'; this.entrees.actif = true; document.activeElement?.blur?.(); this.ui.partie(this.acteur.pouvoirs, this.entrees.tactile, this.acteur.energie !== null); this.acteur.angle += Math.PI; this.vue.lacet = this.acteur.angle; this.vue.d = 4;      // à l'accueil le héros nous fait face : il se retourne
     const principal = this.acteur.pouvoirs.find(p => p.decoller) ?? this.acteur.pouvoirs.find(p => p.bouton === 'a'); if (principal) this.ui.aide(`<b>${principal.constructor.nom}</b> : ${principal.constructor.geste}`, 7000);
   }
   pause() {
@@ -94,7 +96,7 @@ class Jeu {
     if (this.etat !== 'jeu') return; this.etat = 'pause'; this.entrees.relacher(); this.entrees.actif = false; if (document.pointerLockElement) document.exitPointerLock(); this.son.vent(0); this.son.bourdon(0);
     this.ui.plan.ouvrir(this.ui.z, () => this.reprendre());
   }
-  quitter() { this.lumignons.montrer(false); this.reperes.montrer(false); this.ui.plan.m = null; this.etat = 'accueil'; this.acteur.controle?.rendre(); this.eteindre(); for (const p of this.acteur.pouvoirs) p.changer?.(false); this.ui.accueil({ heros: HEROS, villes: VILLES, hero: this.heroId, ville: this.villeId, pret: true }); }
+  quitter() { this.lumignons.montrer(false); this.reperes.montrer(false); this.passants.montrer(false); this.ui.plan.m = null; this.etat = 'accueil'; this.acteur.controle?.rendre(); this.eteindre(); for (const p of this.acteur.pouvoirs) p.changer?.(false); this.ui.accueil({ heros: HEROS, villes: VILLES, hero: this.heroId, ville: this.villeId, pret: true }); }
   async aller(l) { this.etat = 'pause'; this.entrees.actif = false; this.ui.message(`Direction ${l.nom}…`); await this.charger(l); this.placer({ ...this.monde.degage(l.x + 5, l.z + 5), a: this.vue.lacet }); this.reprendre(); }
   // Vraies adresses de la ville, lues au premier besoin.
   adresses() { const v = VILLES.find(x => x.id === this.villeId); return this.adr ??= fetch(adresseRecherche(v)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => new Adresses(d, this.lieux, v.nom)).catch(e => { this.adr = null; throw e; }); }
@@ -113,7 +115,7 @@ class Jeu {
     commun.uTemps.value += dt; const t = commun.uTemps.value, h = this.acteur;
     if (this.etat === 'jeu') {
       this.entrees.lire(dt); this.reste = (this.reste ?? 0) + dt; while (this.reste >= PAS) { h.pas(PAS); this.reste -= PAS; }
-      h.animer(t, dt); this.vue.actualiser(dt, h); this.son.vent(h.v.length()); const nuee = h.pouvoirs.some(p => p.active && p.changer), vole = h.accessoires && h.controle?.constructor.battement > 0; this.son.bourdon(vole || nuee ? Math.min(1, .12 + h.v.length() / 50) : 0, nuee); this.cibles.actualiser(dt, h.p); this.monde.trafic.actualiser(dt, h.p); this.surcouche(t);
+      h.animer(t, dt); this.vue.actualiser(dt, h); this.son.vent(h.v.length()); const nuee = h.pouvoirs.some(p => p.active && p.changer), vole = h.accessoires && h.controle?.constructor.battement > 0; this.son.bourdon(vole || nuee ? Math.min(1, .12 + h.v.length() / 50) : 0, nuee); this.cibles.actualiser(dt, h.p); this.passants.actualiser(t, dt, h.p); this.monde.trafic.actualiser(dt, h.p); this.surcouche(t);
     } else {
       if (this.etat === 'accueil') { h.v.multiplyScalar(0); h.animer(t, dt); this.cameraAccueil(t); }
       if (this.etat === 'accueil') this.monde.trafic.actualiser(dt, h.p);

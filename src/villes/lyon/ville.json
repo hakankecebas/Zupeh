@@ -73,6 +73,7 @@
     { "nom": "Bron", "centre": [4.896, 45.733] },
     { "nom": "Bron", "centre": [4.895, 45.742] }
   ],
+  "personnages": ["president"],
   "eau": 162.0,
   "eaux": { "Lac de la Tête d'Or": 167.2 },
   "remplaces": [
