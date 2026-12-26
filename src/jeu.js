@@ -113,7 +113,7 @@ class Jeu {
     commun.uTemps.value += dt; const t = commun.uTemps.value, h = this.acteur;
     if (this.etat === 'jeu') {
       this.entrees.lire(dt); this.reste = (this.reste ?? 0) + dt; while (this.reste >= PAS) { h.pas(PAS); this.reste -= PAS; }
-      h.animer(t, dt); this.vue.actualiser(dt, h); this.son.vent(h.v.length()); this.son.bourdon(h.accessoires && h.controle?.constructor.battement > 0 ? Math.min(1, .15 + h.v.length() / 50) : 0); this.cibles.actualiser(dt, h.p); this.monde.trafic.actualiser(dt, h.p); this.surcouche(t);
+      h.animer(t, dt); this.vue.actualiser(dt, h); this.son.vent(h.v.length()); const nuee = h.pouvoirs.some(p => p.active && p.changer), vole = h.accessoires && h.controle?.constructor.battement > 0; this.son.bourdon(vole || nuee ? Math.min(1, .12 + h.v.length() / 50) : 0, nuee); this.cibles.actualiser(dt, h.p); this.monde.trafic.actualiser(dt, h.p); this.surcouche(t);
     } else {
       if (this.etat === 'accueil') { h.v.multiplyScalar(0); h.animer(t, dt); this.cameraAccueil(t); }
       if (this.etat === 'accueil') this.monde.trafic.actualiser(dt, h.p);

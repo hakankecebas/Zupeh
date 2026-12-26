@@ -14,14 +14,22 @@ export class Son {
   souffle(k) { this.bruit(.5, 300, 1100, .35 * k); }
   impact(k) { this.bruit(.3, 240, 50, .3 + k * .8, 'lowpass'); }
   pas(k) { this.bruit(.07, 700, 260, .05 + k * .09, 'lowpass'); }
+  aie() { if (!this.a) return; const a = this.a, t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(760, t + .09); o.frequency.exponentialRampToValueAtTime(260, t + .42); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + .45); o.connect(g).connect(this.s); o.start(t); o.stop(t + .5); }
   bang() { this.bruit(1.1, 180, 32, 1.6, 'lowpass'); this.bruit(.25, 1600, 300, .5); }
   teleport() { this.bruit(.35, 300, 4200, .35); this.bruit(.5, 3200, 200, .25); }
   piqure() { this.bruit(.09, 2600, 700, .3); this.bruit(.35, 420, 1500, .3); }
-  // Bourdonnement d'ailes, k de 0 à 1.
-  bourdon(k) {
+  // Vrai moustique : battement d'ailes vers 480 à 720 Hz, riche en harmoniques, qui tremble, glisse et tourne d'une oreille à l'autre.
+  // k : allure de 0 à 1, 0 pour couper. nuee : plusieurs insectes désaccordés.
+  bourdon(k, nuee = false) {
     if (!this.a) return; const a = this.a, t = a.currentTime;
-    if (!this.o) { if (!k) return; this.o = a.createOscillator(); this.o.type = 'sawtooth'; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 620; this.go = a.createGain(); this.go.gain.value = 0; this.o.connect(f).connect(this.go).connect(this.s); this.o.start(); }
-    this.go.gain.setTargetAtTime(k ? .035 : 0, t, .08); this.o.frequency.setTargetAtTime(150 + k * 90 + Math.sin(t * 9) * 5, t, .05);
+    if (!this.ailes) {
+      if (!k) return; const f = a.createBiquadFilter(), p = a.createBiquadFilter(), g = a.createGain(), pan = a.createStereoPanner?.() ?? a.createGain(); f.type = 'highpass'; f.frequency.value = 380; p.type = 'peaking'; p.frequency.value = 2400; p.Q.value = .9; p.gain.value = 9; g.gain.value = 0; f.connect(p).connect(g).connect(pan).connect(this.s);
+      const voix = [1, 1.012, 1.19, .87].map((r, i) => { const o = a.createOscillator(), v = a.createGain(); o.type = 'sawtooth'; v.gain.value = i < 2 ? .5 : 0; o.connect(v).connect(f); o.start(); return { o, v, r }; });
+      const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 27; lg.gain.value = 11; l.connect(lg); for (const v of voix) lg.connect(v.o.frequency); l.start(); this.ailes = { g, pan, voix, b: 0 };      // tremblement rapide
+    }
+    const A = this.ailes, h = Math.sin(t * 1.7) + Math.sin(t * 2.9 + 1) * .7 + Math.sin(t * 6.3) * .3; if (Math.random() < .012) A.b = Math.random() * 130 - 50; A.b *= .985;      // petites embardées
+    for (const { o, v, r } of A.voix) o.frequency.setTargetAtTime((500 + k * 170 + h * 24 + A.b) * r, t, .035); A.voix[2].v.gain.setTargetAtTime(nuee ? .4 : 0, t, .1); A.voix[3].v.gain.setTargetAtTime(nuee ? .4 : 0, t, .1);
+    A.g.gain.setTargetAtTime(k ? .2 * (.72 + .28 * Math.sin(t * 2.3)) : 0, t, .06); A.pan.pan?.setTargetAtTime(Math.sin(t * .9) * .75, t, .1);
   }
   lumignon() { if (!this.a) return; [659, 988, 1319].forEach((f, i) => { const a = this.a, t = a.currentTime + i * .09, o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .9); o.connect(g).connect(this.s); o.start(t); o.stop(t + 1); }); }
 }
