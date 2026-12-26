@@ -31,7 +31,7 @@ export class Carte {
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = `rgb(${C.sol})`; c.fillRect(0, 0, w, h);
     c.save(); c.translate(w / 2, h / 2); c.rotate(a); c.scale(k, k); c.imageSmoothingQuality = 'high';
     const r = Math.hypot(w, h) / 2 / k + 2, cx = (x - D.x0) / M, cz = (z - D.z0) / M, sx = Math.max(0, cx - r), sz = Math.max(0, cz - r), sw = Math.min(f.width, cx + r) - sx, sh = Math.min(f.height, cz + r) - sz;
-    if (sw > 0 && sh > 0) c.drawImage(f, sx, sz, sw, sh, sx - cx, sz - cz, sw, sh); c.restore(); if (noms && ech > .5) this.contours(c, w, h, x, z, ech);
+    if (sw > 0 && sh > 0) c.drawImage(f, sx, sz, sw, sh, sx - cx, sz - cz, sw, sh); c.restore(); if (noms && ech > .5) { this.contours(c, w, h, x, z, ech); this.rues(c, w, h, x, z, ech); }
     const R = Math.min(w, h) / 2 - marge, vers = (px, pz) => { const u = (px - x) * ech, v = (pz - z) * ech; let X = u * ca - v * sa, Y = u * sa + v * ca, dehors = false; if (marge) { const l = Math.hypot(X, Y); if (l > R) { X *= R / l; Y *= R / l; dehors = true; } } return [w / 2 + X, h / 2 + Y, dehors]; };
     c.textAlign = 'center'; c.textBaseline = 'middle'; const police = getComputedStyle(document.body).fontFamily, J = this.jeu;
     const ecrire = (t, X, Y, s = 12) => { c.font = `500 ${s}px ${police}`; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = C.halo; c.strokeText(t, X, Y); c.fillStyle = C.texte; c.fillText(t, X, Y); };
@@ -54,6 +54,19 @@ export class Carte {
   contours(c, w, h, x, z, ech) {
     const D = this.jeu.monde.D, { x: X, z: Z } = D.contours, e = ech / D.q, ox = w / 2 - x * ech, oz = h / 2 - z * ech, lx = w / 2 / ech + 60, lz = h / 2 / ech + 60; c.fillStyle = this.C.bati; c.strokeStyle = this.C.traitBati; c.lineWidth = 1;
     for (const b of D.bat) { if (Math.abs(b.x - x) > lx || Math.abs(b.z - z) > lz) continue; c.beginPath(); for (let a = 0, k = b.contour; a < b.nbAnneaux; a++) { const n = D.t.anneaux[b.anneau + a]; for (let i = 0; i < n; i++, k++) i ? c.lineTo(X[k] * e + ox, Z[k] * e + oz) : c.moveTo(X[k] * e + ox, Z[k] * e + oz); c.closePath(); } c.fill(); c.stroke(); }
+  }
+
+  // Noms des rues le long de leur tracé, puis numéros quand on s'approche encore.
+  rues(c, w, h, x, z, ech) {
+    const A = this.adr; if (!A) return; const police = getComputedStyle(document.body).fontFamily, pris = [], libre = (X, Y, l, a) => { const n = Math.max(1, Math.ceil(l / 16)), P = []; for (let i = 0; i <= n; i++) P.push([X + (i / n - .5) * l * Math.cos(a), Y + (i / n - .5) * l * Math.sin(a)]); if (P.some(([u, v]) => pris.some(([s, t]) => Math.hypot(u - s, v - t) < 15))) return false; pris.push(...P); return true; };
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = this.C.halo; c.fillStyle = this.C.texte; const V = [];
+    for (const r of A.rues) { const P = A.points(r).map(p => [w / 2 + (p.x - x) * ech, h / 2 + (p.z - z) * ech, p.n]).filter(([X, Y]) => X > 0 && Y > 0 && X < w && Y < h); if (P.length) V.push([r, P]); }
+    c.font = `500 11px ${police}`;
+    for (const [r, P] of V.sort((a, b) => b[1].length - a[1].length)) {
+      const n = P.length, mx = P.reduce((s, p) => s + p[0], 0) / n, my = P.reduce((s, p) => s + p[1], 0) / n; let xx = 0, yy = 0, xy = 0; for (const [X, Y] of P) { xx += (X - mx) ** 2; yy += (Y - my) ** 2; xy += (X - mx) * (Y - my); }
+      const a = n > 2 ? Math.atan2(2 * xy, xx - yy) / 2 : 0, l = c.measureText(r.nom).width; if (!libre(mx, my, l, a)) continue; c.save(); c.translate(mx, my); c.rotate(a); c.strokeText(r.nom, 0, 0); c.fillText(r.nom, 0, 0); c.restore();
+    }
+    if (ech < 1) return; c.font = `400 10px ${police}`; for (const [, P] of V) for (const [X, Y, n] of P) if (libre(X, Y, 8, 0)) { c.strokeText(n, X, Y); c.fillText(n, X, Y); }
   }
 
   toile(c) { const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio), w = Math.round(r.width * d), h = Math.round(r.height * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return [c.getContext('2d'), r.width, r.height, d]; }
@@ -88,6 +101,7 @@ export class Carte {
       else if (a === 'suivre' && this.trouve) { const n = R.ajouter(this.trouve.x, this.trouve.z); if (!n) return void (z.querySelector('footer p').textContent = `Pas plus de ${R.max} points. Supprimes-en un d’abord.`); this.trouve = null; this.choisi = n; texte(); }
       else if (a === 'suivre') { const oui = R.suivi !== this.choisi; R.suivre(oui ? this.choisi : null); if (oui) this.fermer(); else texte(); } else if (a === 'supprimer') { R.supprimer(this.choisi); this.choisi = null; texte(); } });
     // recherche d'adresse
+    this.jeu.adresses().then(A => { this.adr = A; if (this.z === z) peindre(); }).catch(() => {});
     const champ = z.querySelector('input'), liste = z.querySelector('.resultats'); let L = [];
     const montrer = (l, vide = '') => { L = l; liste.hidden = !l.length && !vide; liste.replaceChildren(...l.map((r, i) => { const b = document.createElement('button'), t = document.createElement('b'), d = document.createElement('span'); b.dataset.r = i; t.className = 'label-large'; t.textContent = r.titre; d.className = 'body-small sh-soft'; d.textContent = r.voulu ? `${r.detail}, au plus près du ${r.voulu}` : r.detail; b.append(t, d); return b; })); if (vide) { const p = document.createElement('p'); p.className = 'body-small sh-soft'; p.textContent = vide; liste.append(p); } };
     const choisir = r => { this.trouve = r; this.choisi = null; champ.value = r.titre; champ.blur(); montrer([]); this.vue = { x: r.x, z: r.z, ech: 1.1 }; texte(); };
