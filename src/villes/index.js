@@ -1,7 +1,7 @@
 // Pour ajouter une ville : un dossier avec ville.json + ville.bin (voir tools/), puis une ligne ici.
 // Une seule ville est chargée à la fois.
 export const VILLES = [
-  { id: 'lyon', nom: 'Lyon', texte: 'Toute la ville, de La Duchère à Gerland et de Vaise à Montchat.', monuments: () => import('./lyon/monuments.js') },
+  { id: 'lyon', nom: 'Lyon', texte: 'Toute la ville, de La Duchère à Gerland et de Vaise à Montchat.', sources: ', Métropole de Lyon', monuments: () => import('./lyon/monuments.js') },
 ];
 
 const url = f => new URL(f, import.meta.url);
