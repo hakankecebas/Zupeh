@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { creerCorps } from '../rendu/corps.js';
 import { Animateur } from '../rendu/animation.js';
 import { Tissu } from '../rendu/tissu.js';
+import { Accessoires } from '../rendu/accessoires.js';
 
 const V = THREE.Vector3;
 
@@ -12,11 +13,12 @@ export class Acteur {
     Object.assign(this, { p: new V(), v: new V(), rayon: .36, taille: 1.8, angle: 0, sol: null, mur: null, envie: new V(), controle: null, phase: 0, air: 0, reception: 0, saute: 0 });
     this.corps = creerCorps(fiche, jeu.qualite.peau); this.anim = new Animateur(this.corps); this.racine = this.corps.racine;
     this.tissu = fiche.tissu ? new Tissu(this.corps, fiche.tissu) : null;
+    this.accessoires = fiche.accessoires ? new Accessoires(this.corps, fiche.accessoires) : null; this.energie = fiche.energie ?? null;
     this.pouvoirs = fiche.pouvoirs.map(({ classe, bouton, options }) => Object.assign(new classe(this, options), { bouton }));
     jeu.scene.add(this.racine); if (this.tissu) jeu.scene.add(this.tissu.maille);
   }
   detruire() {
-    this.controle?.liberer(); this.jeu.scene.remove(this.racine); this.corps.maille.geometry.dispose(); this.corps.maille.material.dispose();
+    this.controle?.liberer(); for (const p of this.pouvoirs) p.detruire(); this.accessoires?.detruire(); this.jeu.scene.remove(this.racine); this.corps.maille.geometry.dispose(); this.corps.maille.material.dispose();
     if (this.tissu) { this.jeu.scene.remove(this.tissu.maille); this.tissu.maille.geometry.dispose(); }
   }
 
@@ -31,11 +33,15 @@ export class Acteur {
 
   bouton(nom, etat) { for (const p of this.pouvoirs) if (p.bouton === nom) etat ? p.debut() : p.fin(); }
 
+  // Énergie, de 0 à 1, pour les héros qui en ont une. Elle remonte seule jusqu'à un petit fond.
+  gagner(q) { if (this.energie !== null) this.energie = Math.min(1, this.energie + q); }
+  depenser(q) { if (this.energie !== null) this.energie = Math.max(0, this.energie - q); }
+
   // Un pas de physique (1/120 s).
   pas(dt) {
     const e = this.jeu.entrees, a = this.jeu.vue.cap(), f = Math.min(1, Math.hypot(e.axe.x, e.axe.y));
     this.envie.set(Math.sin(a) * e.axe.y - Math.cos(a) * e.axe.x, 0, Math.cos(a) * e.axe.y + Math.sin(a) * e.axe.x); if (f > 1) this.envie.normalize();
-    for (const p of this.pouvoirs) p.veille(dt);
+    for (const p of this.pouvoirs) p.veille(dt); if (this.energie !== null && this.energie < .25) this.gagner(dt * .03);
     if (this.controle) { this.air = .2; this.ancre = null; return this.controle.piloter(dt); }
 
     const v = this.v, M = this.m, vmax = this.eau ? 3.5 : f < .55 ? M.marche * f / .5 : M.marche + (M.course - M.marche) * (f - .55) / .45;
@@ -87,5 +93,6 @@ export class Acteur {
       else if (this.v.y > 1) pose = ['saut']; else if (this.v.y < -34) { pose = ['pique']; vif = 4; } else { pose = ['chute', { vy: this.v.y }]; vif = 7; }
     }
     this.majCorps(); this.anim.actualiser(t, dt, pose[0], pose[1], vif); this.racine.updateMatrixWorld(true); this.tissu?.actualiser(dt, this.v);
+    this.accessoires?.actualiser(dt, this.controle?.constructor.battement ?? 0); for (const p of this.pouvoirs) p.animer(dt);
   }
 }

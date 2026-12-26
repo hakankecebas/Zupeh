@@ -10,7 +10,7 @@ export class Fils {
     this.actifs.set(cle, mains.map(main => { const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ color: couleur, emissive: couleur, emissiveIntensity: .35, roughness: .4, transparent: true })); m.frustumCulled = false; this.scene.add(m); return { m, main, but: but.clone(), t: 0 }; }));
   }
   lacher(cle) { const f = this.actifs.get(cle); if (!f) return; this.actifs.delete(cle); for (const x of f) { x.a = x.main(); x.vie = .7; this.morts.push(x); } }
-  onde(p, d) { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 6, 28), new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true })); m.position.copy(p); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize()); this.scene.add(m); this.ondes.push({ m, t: 0 }); }
+  onde(p, d, couleur = '#dff6ff') { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 6, 28), new THREE.MeshBasicMaterial({ color: couleur, transparent: true })); m.position.copy(p); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize()); this.scene.add(m); this.ondes.push({ m, t: 0 }); }
   poser(m, a, b, r) { const d = b.clone().sub(a), l = d.length() || .01; m.position.copy(a); m.quaternion.setFromUnitVectors(Y, d.divideScalar(l)); m.scale.set(r, l, r); }
   actualiser(dt, oeil) {
     const ep = (a, b) => Math.max(.012, Math.min(a.distanceTo(oeil), b.distanceTo(oeil)) * .0016);

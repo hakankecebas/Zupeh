@@ -14,5 +14,12 @@ export class Son {
   souffle(k) { this.bruit(.5, 300, 1100, .35 * k); }
   impact(k) { this.bruit(.3, 240, 50, .3 + k * .8, 'lowpass'); }
   pas(k) { this.bruit(.07, 700, 260, .05 + k * .09, 'lowpass'); }
+  piqure() { this.bruit(.09, 2600, 700, .3); this.bruit(.35, 420, 1500, .3); }
+  // Bourdonnement d'ailes, k de 0 à 1.
+  bourdon(k) {
+    if (!this.a) return; const a = this.a, t = a.currentTime;
+    if (!this.o) { if (!k) return; this.o = a.createOscillator(); this.o.type = 'sawtooth'; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 620; this.go = a.createGain(); this.go.gain.value = 0; this.o.connect(f).connect(this.go).connect(this.s); this.o.start(); }
+    this.go.gain.setTargetAtTime(k ? .035 : 0, t, .08); this.o.frequency.setTargetAtTime(150 + k * 90 + Math.sin(t * 9) * 5, t, .05);
+  }
   lumignon() { if (!this.a) return; [659, 988, 1319].forEach((f, i) => { const a = this.a, t = a.currentTime + i * .09, o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .9); o.connect(g).connect(this.s); o.start(t); o.stop(t + 1); }); }
 }

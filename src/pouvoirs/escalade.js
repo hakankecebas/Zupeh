@@ -9,8 +9,11 @@ export class Escalade extends Pouvoir {
   veille(dt) {
     const h = this.h; this.pause = Math.max(0, (this.pause ?? 0) - dt);
     if (h.controle || this.pause || !h.mur || !h.contreMur() || h.eau && !h.mur) return;
-    const n = this.sonder(h.mur); if (!n) return;
-    this.n = n; this.phase = 0; this.bloque = 0; this.hisse = null; this.prendre(); h.v.multiplyScalar(.2); h.v.y = Math.max(h.v.y, 3);
+    this.saisir(h.mur);
+  }
+  saisir(mur) {
+    const h = this.h, n = this.sonder(mur); if (!n) return false;
+    this.n = n; this.phase = 0; this.bloque = 0; this.hisse = null; this.prendre(); h.v.multiplyScalar(.2); h.v.y = Math.max(h.v.y, 3); return true;
   }
 
   sonder(n, y = 1.05) {
