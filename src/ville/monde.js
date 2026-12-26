@@ -8,6 +8,7 @@ import { Decor } from './decor.js';
 import { Trafic } from './trafic.js';
 import { Photos } from './photos.js';
 import { Facades } from './facades.js';
+import { limites, panneauxPleins } from './limites.js';
 import { Collisions, GrilleTriangles } from '../moteur/collisions.js';
 import { atlas, bruit, feuillage } from '../rendu/textures.js';
 import { materiauVille, materiauSol, materiauEau, commun } from '../rendu/materiaux.js';
@@ -21,7 +22,7 @@ export class Monde {
     const carte = new THREE.DataTexture(D.carteSol, D.sw, D.sh, THREE.RGBAFormat);
     carte.minFilter = THREE.LinearMipmapLinearFilter; carte.magFilter = THREE.LinearFilter; carte.generateMipmaps = true; carte.needsUpdate = true;
     m.mSol = materiauSol(carte, D, ville.config.solRouge); m.mMarq = materiauMarquage();
-    m.ouvrages = ouvrages(D); m.marquages = new Marquages(D); m.decor = new Decor(D, feuillage(), qualite, ville.photos);
+    m.ouvrages = ouvrages(D); m.limites = limites(D, ville.photos ?? [], qualite.details); m.marquages = new Marquages(D); m.decor = new Decor(D, feuillage(), qualite, ville.photos);
     m.groupe.add(eau(D, materiauEau()));
     m.collisions = new Collisions(D); m.collisions.lacs = D.lacs;
     m.monuments = ville.monuments?.(D) ?? [];   // [{x, z, construire(B)}]
@@ -32,7 +33,7 @@ export class Monde {
   geometrie(i, j) {
     const B = new Batisseur(), D = this.D, t = j * D.nx + i, cle = j * 1000 + i, T = D.t.tuiles;
     for (let k = T[t]; k < T[t + 1]; k++) poserBatiment(B, D, D.bat[k], this.q.details, this.facades);
-    for (const f of this.ouvrages.get(cle) ?? []) f(B);
+    for (const f of [...this.ouvrages.get(cle) ?? [], ...this.limites.taches.get(cle) ?? []]) f(B);
     for (const m of this.monuments) if (Math.floor((m.x - D.x0) / 256) === i && Math.floor((m.z - D.z0) / 256) === j) m.construire(B, D);
     return B.nb ? B.geometrie() : null;
   }
@@ -81,7 +82,7 @@ export class Monde {
     if (this.collisions.grilles.has(t.cle)) return false;
     let p = [], idx = [];
     if (t.bati) { p = Array.from(t.bati.geometry.attributes.position.array); idx = Array.from(t.bati.geometry.index.array); }
-    this.decor.collisions(t.cle, p, idx);
+    this.decor.collisions(t.cle, p, idx); panneauxPleins(this.limites.panneaux.get(t.cle), p, idx);
     this.collisions.grilles.set(t.cle, GrilleTriangles.pour(p, idx));
     return true;
   }

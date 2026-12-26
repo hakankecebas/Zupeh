@@ -62,6 +62,7 @@ python3 tools/adresses.py donnees/<id> src/villes/<id>
 # facultatif, pour les quartiers listés dans `photos` :
 python3 tools/photos.py src/villes/<id>
 pip install embreex trimesh && python3 tools/facades.py src/villes/<id> donnees/maquette
+python3 tools/limites.py src/villes/<id> donnees/maquette donnees/<id>/infrastructure.parquet
 ```
 
 3. L'ajouter à `src/villes/index.js`. Une seule ville est chargée à la fois.
@@ -69,7 +70,7 @@ pip install embreex trimesh && python3 tools/facades.py src/villes/<id> donnees/
 ## Ce qui est réel, ce qui est estimé
 
 - **Réel** : emprise des bâtiments, rues, passages piétons, fleuves, ponts, parcs, arbres isolés, lampadaires, relief (terrain de l'IGN), hauteur mesurée de 92 % des bâtiments (84 291 sur 92 068).
-- **Réel, à La Duchère et au Vieux Lyon seulement** : sol et toits en photo aérienne, position et hauteur des arbres mesurées au laser, façades tirées de la maquette photo de l'été 2023. Un mur caché par des arbres garde des fenêtres dessinées.
+- **Réel, à La Duchère et au Vieux Lyon seulement** : sol et toits en photo aérienne, position et hauteur des arbres mesurées au laser, façades et hauteur des immeubles tirées de la maquette photo de l'été 2023, murets, clôtures et haies cartographiés par l'IGN et OpenStreetMap puis mesurés sur cette maquette. Les parties cachées d'une façade sont complétées avec le reste de l'immeuble ; un mur dont rien n'est visible garde des fenêtres dessinées.
 - **Estimé** : la hauteur des bâtiments restants, d'après leurs voisins comparables, et la position des fenêtres. Le style des façades dépend du quartier et du type de bâtiment, les couleurs sont tirées d'une palette par quartier quand OpenStreetMap ne les donne pas.
 - **Inventé** : voitures, position des arbres dans les bois. Les monuments sont modélisés à la main, de façon simplifiée.
 

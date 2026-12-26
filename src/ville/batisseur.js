@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export const STYLE = { vieux: 0, presquile: 1, canut: 2, moderne: 3, bureau: 4, industrie: 5, monument: 6, maison: 7 };
-export const TYPE = { facade: 0, uni: 1, tuile: 2, terrasse: 3, zinc: 4, metal: 5, or: 6, route: 7 };
+export const TYPE = { facade: 0, uni: 1, tuile: 2, terrasse: 3, zinc: 4, metal: 5, or: 6, route: 7, haie: 8 };
 export const TRAVEE = [2.6, 2.7, 2.5, 3.2, 3, 5, 5, 3.4];
 
 export const teinte = hex => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
