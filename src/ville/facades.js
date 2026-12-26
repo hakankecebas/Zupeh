@@ -1,5 +1,5 @@
 // Vraies façades : une planche de photos par tuile, en deux finesses. La légère habille le quartier, la fine sert tout près.
-// Fabriquées par tools/facades.py. Un mur sans photo garde sa façade dessinée, à la couleur de son immeuble.
+// Fabriquées par tools/facades.py. Corniches, murets de toit et murs sans photo prennent la couleur relevée sur l'immeuble.
 import * as THREE from 'three';
 
 const PARALLELES = 3;
@@ -9,17 +9,18 @@ export class Facades {
     this.q = qualite; this.tuiles = new Map(); this.murs = new Map(); this.teintes = new Map(); this.enCours = 0;
     for (const { facades: F, adresse } of zones) {
       if (!F || F.contours !== D.contours.x.length) continue;      // relevé fait pour une autre version de la ville
-      for (const [cle, { h, murs, unis }] of Object.entries(F.tuiles)) {
+      for (const [cle, { h, murs, teintes }] of Object.entries(F.tuiles)) {
         this.tuiles.set(+cle, { adresse: loin => adresse(cle + (loin ? '-loin' : '')) });
         for (let i = 0; i < murs.length; i += 5) { const [k, x, y, l, e] = murs.slice(i, i + 5); this.murs.set(k, [x / F.largeur, y / h, (x + l) / F.largeur, (y + e) / h]); }
-        for (let i = 0; i < unis.length; i += 4) this.teintes.set(unis[i], unis.slice(i + 1, i + 4));
+        for (let i = 0; i < teintes.length; i += 4) this.teintes.set(teintes[i], teintes.slice(i + 1, i + 4));
       }
     }
   }
 
   // Emplacement de la photo d'un mur, repéré par son premier sommet : [gauche, haut, droite, bas].
   mur(k) { return this.murs.get(k); }
-  teinte(k, defaut) { return this.teintes.get(k) ?? defaut; }
+  // Couleur relevée d'un bâtiment, repéré par le premier sommet de son contour.
+  teinte(k) { return this.teintes.get(k); }
 
   // Suit une tuile affichée. Renvoie vrai tant qu'elle n'a encore aucune photo mais en attend une.
   actualiser(t, d) {

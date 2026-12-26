@@ -56,6 +56,7 @@ class Jeu {
     try {
       const v = VILLES.find(x => x.id === this.villeId), ui = this.ui;
       const [D, ville] = await Promise.all([Donnees.charger(adresseDonnees(v), p => ui.progres(p * .5)), configurer(v)]);
+      for (const { facades: F } of ville.photos) if (F?.contours === D.contours.x.length) D.corriger(Object.values(F.tuiles).flatMap(t => t.hauteurs));
       const pj = p => projeter(p, ville.config.origine); for (const q of ville.config.quartiers) if (q.poly) q.xz = q.poly.map(pj); else q.xzCentre = pj(q.centre);
       this.lieux = ville.config.lieux.map(([nom, ...p]) => { const [x, z] = pj(p); return { nom, x, z }; });
       const [dx, dz] = pj(ville.config.depart); this.depart = { x: dx, z: dz, a: ville.config.depart[2] * Math.PI / 180 };

@@ -81,8 +81,13 @@ ${PHOTO}`],
     if (style == 4.) c = mix(c, coul * .35, gRel.a * .6);
   }
   if (uPresence > .5 && vPhoto.x > 0.) {   // vraie façade : le sombre y est surtout du vitrage
-    vec3 ph = texture2D(uFacades, vPhoto).rgb; float vitre = 1. - smoothstep(.02, .09, dot(ph, vec3(.3, .6, .1)));
-    c = ph * (.88 + .24 * n3); gRel = vec4(.5, .5, mix(.9, .3, vitre), 0.); gMetal = .3 * vitre;
+    vec3 ph = texture2D(uFacades, vPhoto).rgb, L3 = vec3(.3, .6, .1); vec2 e = .8 / vec2(textureSize(uFacades, 0));
+    // de près, la photo est floue : contours renforcés, grain d'enduit, et relief déduit des ombres (le sombre est en creux)
+    float pres = 1. - smoothstep(12., 60., length(vMonde - cameraPosition)), fin = texture2D(uBruit, w * 1.7).a;
+    ph = max(ph * .4, ph + (ph - texture2D(uFacades, vPhoto, 1.6).rgb) * .55 * pres);
+    float l0 = dot(ph, L3); vec2 pente = vec2(dot(texture2D(uFacades, vPhoto - vec2(e.x, 0.)).rgb - texture2D(uFacades, vPhoto + vec2(e.x, 0.)).rgb, L3), dot(texture2D(uFacades, vPhoto + vec2(0., e.y)).rgb - texture2D(uFacades, vPhoto - vec2(0., e.y)).rgb, L3)) / (l0 + .15);
+    ph *= mix(1., .8 + .4 * fin, pres); float vitre = 1. - smoothstep(.02, .09, dot(ph, vec3(.3, .6, .1)));
+    c = ph * (.88 + .24 * n3); gRel = vec4(.5 + clamp(pente * .3, -.22, .22) * pres, mix(.9, .3, vitre), 0.); gMetal = .3 * vitre;
     gLum = type == 0 && vUvF.y > 0. ? vitre * step(1. - .5 * uNuit, hash(floor(vUvF) + graine + 7.)) * .3 : 0.;
   }
   diffuseColor.rgb = c;`],
