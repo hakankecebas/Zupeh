@@ -17,7 +17,13 @@ Aucune étape de construction : les fichiers du dépôt sont ceux du site.
 | Regarder | glisser à droite | souris |
 | Sauter | bouton flèche | Espace |
 | Pouvoir principal | grand bouton | clic gauche ou Maj |
-| Second pouvoir | bouton du haut | clic droit ou E |
+| Autres pouvoirs | petits boutons | clic droit ou E, F, R |
+| Carte et points | toucher la mini-carte | M |
+
+## Héros
+
+- **Mefstique**, l'homme moustique : il vole, pique des drones, boit leur énergie, s'accroche aux murs et aux plafonds, se change en essaim et voit les drones à travers les murs.
+- **Canut** et **Mistral** : héros provisoires, qui montrent d'autres pouvoirs.
 
 ## Organisation
 
@@ -34,7 +40,7 @@ Aucune étape de construction : les fichiers du dépôt sont ceux du site.
 
 ### Ajouter un héros
 
-1. Copier `src/heros/canut.js`, changer `id`, `nom`, `morphologie`, `costume` et `pouvoirs`.
+1. Copier `src/heros/canut.js`, changer `id`, `nom`, `morphologie`, `costume` et `pouvoirs`. Pour des ailes, des piques ou des lunettes, voir `accessoires` dans `src/heros/mefstique.js`.
 2. L'ajouter à la liste de `src/heros/index.js`.
 
 Un nouveau pouvoir est une classe qui étend `src/pouvoirs/base.js` : le fichier explique les méthodes à remplir.

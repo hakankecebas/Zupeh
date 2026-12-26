@@ -1,10 +1,11 @@
 // Écrans et surcouche du jeu, avec les composants Lumen.
 import { icone } from './icones.js';
+import { Carte } from './carte.js';
 
 const { btn, dialog, toast } = window.Lumen;
 
 export class Interface {
-  constructor(jeu, zone) { this.jeu = jeu; this.z = zone; this.vu = {}; }
+  constructor(jeu, zone) { this.jeu = jeu; this.z = zone; this.vu = {}; this.plan = new Carte(jeu); }
 
   // ---------- accueil ----------
   accueil({ heros, villes, hero, ville, pret }) {
@@ -12,7 +13,7 @@ export class Interface {
     this.z.innerHTML = `<section class="menu" aria-label="Accueil">
       <header><h1 class="headline">Zupeh</h1><button class="lm-ibtn" data-act="reglages" aria-label="Réglages" title="Réglages">${window.Lumen.icon('settings')}</button></header>
       <h2 class="label-large sh-soft">Ton héros</h2>
-      <div class="liste liste--duo" data-liste="hero">${heros.map(h => this.carte(h.id, h.nom, '', h.id === hero, `<span class="pastilles">${h.costume.couleurs.map(c => `<i style="background:${c}"></i>`).join('')}</span>`)).join('')}</div>
+      <div class="liste liste--heros" data-liste="hero">${heros.map(h => this.carte(h.id, h.nom, '', h.id === hero, `<span class="pastilles">${h.costume.couleurs.map(c => `<i style="background:${c}"></i>`).join('')}</span>`)).join('')}</div>
       <p class="body-small sh-soft" data-texte>${heros.find(h => h.id === hero).texte}</p>
       <h2 class="label-large sh-soft">Ta ville</h2>
       <div class="liste" data-liste="ville">${villes.map(v => this.carte(v.id, v.nom, v.texte, v.id === ville, '<span hidden></span>')).join('')}</div>
@@ -31,14 +32,14 @@ export class Interface {
   erreur(texte) { const b = this.z.querySelector('[data-zone=bas]'); if (b) b.innerHTML = `<p class="body" role="alert">${texte}</p>${btn('Réessayer', 'filled', 'data-re style="width:100%"')}`; b?.querySelector('[data-re]')?.addEventListener('click', () => location.reload()); }
 
   // ---------- en jeu ----------
-  partie(pouvoirs, tactile) {
+  partie(pouvoirs, tactile, energie) {
     this.z.className = tactile ? '' : 'souris'; this.z.onclick = null;
     const boutons = [{ b: 'saut', nom: 'Saut', icone: 'saut' }, ...pouvoirs.filter(p => p.bouton).map(p => ({ b: p.bouton, nom: p.constructor.nom, icone: p.constructor.icone }))];
-    this.z.innerHTML = `<div class="haut"><div class="lieu"><div>${icone('fleche')}<span><b class="label-large" data-q></b><span class="label" data-l></span></span></div></div><button class="lm-ibtn lm-ibtn--tonal" data-act="pause" aria-label="Pause" title="Pause">${icone('pause')}</button></div>
+    this.z.innerHTML = `<div class="voile" hidden></div><div class="haut"><div class="lieu"><div>${icone('fleche')}<span><b class="label-large" data-q></b><span class="label" data-l></span></span></div>${energie ? '<div class="energie" role="meter" aria-label="Énergie" aria-valuemin="0" aria-valuemax="100"><span class="label">Énergie</span><div class="sh-bar"><i></i></div></div>' : ''}</div><div><button class="lm-ibtn lm-ibtn--tonal" data-act="pause" aria-label="Pause" title="Pause">${icone('pause')}</button><button class="mini" aria-label="Ouvrir la carte" title="Carte"><canvas></canvas></button></div></div>
       <div class="viseur" hidden>${icone('cible')}</div><div class="stick" hidden><i></i></div>
       <div class="actions">${boutons.map(o => `<button class="lm-ibtn lm-ibtn--tonal" data-b="${o.b}" aria-label="${o.nom}">${icone(o.icone)}</button>`).join('')}</div>`;
-    const q = s => this.z.querySelector(s); this.e = { q: q('[data-q]'), l: q('[data-l]'), fl: q('.lieu svg'), viseur: q('.viseur'), stick: q('.stick') };
-    q('[data-act=pause]').onclick = () => this.jeu.pause();
+    const q = s => this.z.querySelector(s); this.e = { q: q('[data-q]'), l: q('[data-l]'), fl: q('.lieu svg'), viseur: q('.viseur'), stick: q('.stick'), en: q('.energie'), voile: q('.voile') }; this.vu = {};
+    q('[data-act=pause]').onclick = () => this.jeu.pause(); q('.mini').onclick = () => this.jeu.carte(); this.plan.mini(q('.mini'));
     const E = this.jeu.entrees;
     for (const b of this.z.querySelectorAll('[data-b]')) {
       const n = b.dataset.b, etat = v => { b.classList.toggle('bas', v); E.bouton(n, v); }; let id = null, x = 0, y = 0;
@@ -54,6 +55,8 @@ export class Interface {
     const v = this.vu, e = this.e; if (!e) return; if (v.q !== quartier) e.q.textContent = v.q = quartier; if (v.l !== but) e.l.textContent = v.l = but;
     e.fl.style.transform = `rotate(${angle}rad)`;
   }
+  energie(v) { const e = this.e?.en, p = Math.round((v ?? 0) * 100); if (!e || this.vu.en === p) return; this.vu.en = p; e.querySelector('i').style.width = p + '%'; e.setAttribute('aria-valuenow', p); }
+  voile(oui) { if (this.e?.voile) this.e.voile.hidden = !oui; }
   viseur(p) { const v = this.e?.viseur; if (!v) return; v.hidden = !p; if (p) v.style.transform = `translate(${p.x}px,${p.y}px)`; }
   aide(texte, ms = 5200) { this.z.querySelector('.aide')?.remove(); if (!texte) return; const d = document.createElement('div'); d.className = 'lm-banner aide'; d.setAttribute('role', 'status'); d.innerHTML = `<span>${texte}</span>`; this.z.append(d); clearTimeout(this.minuteur); this.minuteur = setTimeout(() => d.remove(), ms); }
   message(t) { toast(t); }
@@ -63,8 +66,8 @@ export class Interface {
   }
   lieux(liste, aller, fermer) { dialog({ title: 'Changer de lieu', sheet: true, onClose: fermer, buttons: [...liste.map(l => [l.nom, 'tonal', () => aller(l)]), ['Fermer', '', () => {}]] }); }
   commandes(pouvoirs, tactile, fermer) {
-    const T = tactile ? { saut: 'Flèche', a: null, b: null, c: null } : { saut: 'Espace', a: 'Clic gauche ou Maj', b: 'Clic droit ou E', c: 'F' };
-    const lignes = [['Bouger', tactile ? 'Pouce gauche, n’importe où à gauche.' : 'ZQSD ou les flèches.'], ['Regarder', tactile ? 'Glisse à droite, même en tenant un bouton.' : 'La souris.'], ['Sauter', `${tactile ? 'Bouton flèche' : 'Espace'}. Garde appuyé pour aller plus haut.`], ...pouvoirs.map(p => [p.constructor.nom, `${!tactile && T[p.bouton] ? T[p.bouton] + '. ' : ''}${p.constructor.geste}`])];
+    const T = tactile ? { saut: 'Flèche', a: null, b: null, c: null, d: null } : { saut: 'Espace', a: 'Clic gauche ou Maj', b: 'Clic droit ou E', c: 'F', d: 'R' };
+    const lignes = [['Bouger', tactile ? 'Pouce gauche, n’importe où à gauche.' : 'ZQSD ou les flèches.'], ['Carte', `${tactile ? 'Touche la mini-carte' : 'M'}, puis pose des points pour te repérer.`], ['Regarder', tactile ? 'Glisse à droite, même en tenant un bouton.' : 'La souris.'], ['Sauter', `${tactile ? 'Bouton flèche' : 'Espace'}. Garde appuyé pour aller plus haut.`], ...pouvoirs.map(p => [p.constructor.nom, `${!tactile && T[p.bouton] ? T[p.bouton] + '. ' : ''}${p.constructor.geste}`])];
     dialog({ title: 'Commandes', onClose: fermer, body: `<dl class="touches body-small">${lignes.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`, buttons: [['Compris', 'filled', () => {}]] });
   }
 }
