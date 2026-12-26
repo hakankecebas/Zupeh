@@ -6,6 +6,7 @@ import { tuileSol, ouvrages, eau } from './sol.js';
 import { Marquages, materiauMarquage } from './marquages.js';
 import { Decor } from './decor.js';
 import { Trafic } from './trafic.js';
+import { Photos } from './photos.js';
 import { Collisions, GrilleTriangles } from '../moteur/collisions.js';
 import { atlas, bruit, feuillage } from '../rendu/textures.js';
 import { materiauVille, materiauSol, materiauEau, commun } from '../rendu/materiaux.js';
@@ -19,11 +20,11 @@ export class Monde {
     const carte = new THREE.DataTexture(D.carteSol, D.sw, D.sh, THREE.RGBAFormat);
     carte.minFilter = THREE.LinearMipmapLinearFilter; carte.magFilter = THREE.LinearFilter; carte.generateMipmaps = true; carte.needsUpdate = true;
     m.mSol = materiauSol(carte, D, ville.config.solRouge); m.mMarq = materiauMarquage();
-    m.ouvrages = ouvrages(D); m.marquages = new Marquages(D); m.decor = new Decor(D, feuillage(), qualite);
+    m.ouvrages = ouvrages(D); m.marquages = new Marquages(D); m.decor = new Decor(D, feuillage(), qualite, ville.photos);
     m.groupe.add(eau(D, materiauEau()));
     m.collisions = new Collisions(D); m.collisions.lacs = D.lacs;
     m.monuments = ville.monuments?.(D) ?? [];   // [{x, z, construire(B)}]
-    m.trafic = new Trafic(m); m.sommet(0, 0);
+    m.photos = new Photos(ville.photos ?? [], qualite); m.trafic = new Trafic(m); m.sommet(0, 0);
     return m;
   }
 
@@ -54,6 +55,7 @@ export class Monde {
       for (let j = 0; j < D.rh; j++) for (let i = 0; i < D.rw; i++) { const a = D.x0 + i * D.pas, b = D.z0 + j * D.pas; lever(a, b, a, b, Math.max(0, D.relief[j * D.rw + i]) + 18); }      // 18 m : la cime des arbres
       const { x: X, z: Z } = D.contours, q = 1 / D.q;
       for (const b of D.bat) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y = b.base + b.h; for (let k = b.contour; k < b.fin; k++) { x0 = Math.min(x0, X[k] * q); x1 = Math.max(x1, X[k] * q); z0 = Math.min(z0, Z[k] * q); z1 = Math.max(z1, Z[k] * q); } lever(x0, z0, x1, z1, y + (b.plat ? 2 : 9)); }
+      for (const L of this.decor.arbres.values()) for (const [x, z, h] of L) if (h) { const y = D.sol(x, z) + h + 2; lever(x - 4, z - 4, x + 4, z + 4, y); }
       for (const m of this.monuments) { const B = new Batisseur(); m.construire(B, D); for (let k = 0; k < B.p.length; k += 3) lever(B.p[k], B.p[k + 2], B.p[k], B.p[k + 2], B.p[k + 1] + 2); }
     }
     const i = Math.min(L - 1, Math.max(0, Math.floor((x - D.x0) / C))), j = Math.min(H - 1, Math.max(0, Math.floor((z - D.z0) / C))); return this.sommets[j * L + i];
@@ -96,7 +98,7 @@ export class Monde {
       for (const t of [...this.tuiles.values()]) if (ici(t.cx, t.cz) > R + 200) this.retirer(t);
     }
     while (this.file.length && performance.now() - debut < budget) { const [, i, j] = this.file.pop(); this.creerTuile(i, j); }
-    let reste = this.file.length;
+    let reste = this.file.length + (this.photos.actualiser(x, z) ? 1 : 0);
     for (const t of this.tuiles.values()) {
       const d = ici(t.cx, t.cz), n = d < this.q.decorPres ? 2 : d < this.q.decorLoin ? 1 : 0;
       if (t.marq) t.marq.visible = d < 420;

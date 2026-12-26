@@ -44,9 +44,9 @@ export function geoVoiture() {
 export const TEINTES = ['#d9dadb', '#d9dadb', '#1a1c1f', '#1a1c1f', '#6f7478', '#6f7478', '#24344f', '#7a1717', '#3c4a40', '#b9ad96', '#1f4e79', '#a84b1e'];
 
 export class Decor {
-  constructor(D, feuillage, qualite) {
+  constructor(D, feuillage, qualite, releves = []) {
     this.D = D; this.q = qualite;
-    this.arbres = this.ranger(D.arbres); this.lampes = this.ranger(D.lampes); this.garees = this.garer();
+    this.arbres = this.planter(releves); this.lampes = this.ranger(D.lampes); this.garees = this.garer();
     this.gTronc = fusion([{ geo: new THREE.CylinderGeometry(.13, .24, 5, 7).translate(0, 2.3, 0), coul: '#7d7362' }, { geo: new THREE.CylinderGeometry(.05, .11, 3, 5).rotateZ(.6).translate(-.8, 5.6, 0), coul: '#7d7362' }, { geo: new THREE.CylinderGeometry(.05, .11, 3, 5).rotateZ(-.55).rotateY(1).translate(.4, 5.7, -.6), coul: '#7d7362' }]);
     this.gFeuilles = feuilles(qualite.feuilles, 1.55); this.gLoin = feuilles(7, 2.5, 2);
     this.mBois = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
@@ -70,6 +70,17 @@ export class Decor {
   ranger({ x, z }) {
     const D = this.D, m = new Map();
     for (let i = 0; i < x.length; i++) { const a = x[i] / D.q, b = z[i] / D.q, k = Math.floor((b - D.z0) / D.tuile) * 1000 + Math.floor((a - D.x0) / D.tuile); (m.get(k) ?? m.set(k, []).get(k)).push([a, b]); }
+    return m;
+  }
+
+  // Arbres [x, z, hauteur]. Là où un relevé existe, ses vrais arbres remplacent ceux d'OpenStreetMap, de hauteur inconnue.
+  planter(releves) {
+    const D = this.D, m = this.ranger(D.arbres);
+    for (const { x, z, cote, arbres } of releves) {
+      if (!arbres) continue; const x0 = x - cote / 2, z0 = z - cote / 2;
+      for (const [k, L] of m) m.set(k, L.filter(([a, b]) => a < x0 || b < z0 || a > x0 + cote || b > z0 + cote));
+      for (let i = 0; i < arbres.length; i += 3) { const a = x0 + arbres[i] / 10, b = z0 + arbres[i + 1] / 10, k = Math.floor((b - D.z0) / D.tuile) * 1000 + Math.floor((a - D.x0) / D.tuile); (m.get(k) ?? m.set(k, []).get(k)).push([a, b, arbres[i + 2] / 10]); }
+    }
     return m;
   }
 
@@ -100,7 +111,7 @@ export class Decor {
       for (const [a, b] of [[-r, -r], [r, -r], [r, r], [-r, r]]) p.push(x + a, y - .5, z + b, x + a, y + h, z + b);
       for (let i = 0; i < 4; i++) { const a = k + i * 2, b = k + (i + 1) % 4 * 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     };
-    for (const [x, z] of this.arbres.get(cle) ?? []) pilier(x, z, .2, 4.5);
+    for (const [x, z, h = 9] of this.arbres.get(cle) ?? []) pilier(x, z, .022 * h, h / 2);
     for (const [x, z] of this.lampes.get(cle) ?? []) pilier(x, z, .07, 6.5);
     for (const [x, z, a] of this.garees.get(cle) ?? []) {
       const y = this.D.sol(x, z), c = Math.cos(a), s = Math.sin(a), k = p.length / 3, C = [[-2.1, -.85, .95], [2.1, -.85, .9], [2.1, .85, .9], [-2.1, .85, .95], [-1.5, -.68, 1.43], [.35, -.68, 1.43], [.35, .68, 1.43], [-1.5, .68, 1.43]];
@@ -118,7 +129,7 @@ export class Decor {
       if (!L?.length) return; const m = new THREE.InstancedMesh(geo, mat, L.length);
       L.forEach((e, i) => f(m, e, i)); m.computeBoundingSphere(); m.castShadow = ombre; m.receiveShadow = true; g.add(m);
     };
-    const arbre = (m, [x, z], i) => { const h = melange(x, z), h2 = melange(z, x), s = .72 + h * .65; M.compose(V.set(x, D.sol(x, z) - .1, z), Q.setFromAxisAngle(Y, h2 * 6.28), S.set(s * (.85 + h2 * .3), s, s * (.85 + h2 * .3))); m.setMatrixAt(i, M); if (m.material === this.mFeuilles) m.setColorAt(i, C.setRGB(.75 + h2 * .5, .85 + h * .3, .7 + h2 * .25)); };
+    const arbre = (m, [x, z, haut], i) => { const h = melange(x, z), h2 = melange(z, x), s = haut ? haut / 9.6 : .72 + h * .65; M.compose(V.set(x, D.sol(x, z) - .1, z), Q.setFromAxisAngle(Y, h2 * 6.28), S.set(s * (.85 + h2 * .3), s, s * (.85 + h2 * .3))); m.setMatrixAt(i, M); if (m.material === this.mFeuilles) m.setColorAt(i, C.setRGB(.75 + h2 * .5, .85 + h * .3, .7 + h2 * .25)); };
     const A = this.arbres.get(cle);
     if (niveau === 2) {
       inst(this.gTronc, this.mBois, A, arbre); inst(this.gFeuilles, this.mFeuilles, A, arbre);

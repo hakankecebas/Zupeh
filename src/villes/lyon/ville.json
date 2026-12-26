@@ -73,6 +73,7 @@
     { "nom": "Bron", "centre": [4.896, 45.733] },
     { "nom": "Bron", "centre": [4.895, 45.742] }
   ],
+  "photos": [{ "id": "duchere", "centre": [4.7955, 45.7857], "cote": 1280 }],
   "personnages": ["president"],
   "adressesEnPlus": [["Boulevard de Balmont", "69009", "309", "Avenue Andrei Sakharov"]],
   "eau": 162.0,
