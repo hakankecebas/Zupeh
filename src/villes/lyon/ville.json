@@ -86,8 +86,14 @@
     "Tour métallique de Fourvière", "La Tour Part-Dieu", "Cathédrale Saint-Jean", "Opéra de Lyon"
   ],
   "remplacesZone": { "Musée des Confluences": [4.8181, 45.7326, 65] },
-  "depart": [4.82352, 45.76262, 285],
+  "depart": [4.80099, 45.78645, 24],
   "lieux": [
+    ["École Les Dahlias", 4.80038, 45.78680],
+    ["École Les Bleuets", 4.79481, 45.78795],
+    ["École Les Géraniums", 4.79243, 45.78743],
+    ["École Les Anémones", 4.79388, 45.78193],
+    ["École Les Églantines", 4.80129, 45.79065],
+    ["École Les Cerisiers", 4.78681, 45.78298],
     ["Esplanade de Fourvière", 4.82335, 45.76235],
     ["Place Bellecour", 4.83215, 45.75785],
     ["Place des Terreaux", 4.83390, 45.76745],
