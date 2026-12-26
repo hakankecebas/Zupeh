@@ -41,6 +41,7 @@ html,body{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:
 .aide{position:absolute;left:50%;transform:translateX(-50%);top:calc(72px + env(safe-area-inset-top));width:max-content;max-width:min(calc(100vw - 32px),420px)}
 .souris .actions,.souris .stick{display:none}
 .sh-toast{pointer-events:none}
+body:has(.sh-toast) .aide{visibility:hidden}
 .touches{display:grid;grid-template-columns:auto 1fr;gap:var(--space-2) var(--space-4);margin:0}
 .touches dt{font-weight:500;color:var(--on-surface)}.touches dd{margin:0;color:var(--on-surface-variant)}
 .liste--duo{display:grid!important;grid-template-columns:1fr 1fr}
