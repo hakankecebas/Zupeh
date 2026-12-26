@@ -1,7 +1,6 @@
 // Mini-carte et grande carte. Le fond est peint une fois à partir des données de la ville.
 import { icone } from './icones.js';
 
-const M = 2.5;      // mètres par pixel du fond
 const rvb = c => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return x.getImageData(0, 0, 1, 1).data; };
 const melange = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k);
 
@@ -15,9 +14,10 @@ export class Carte {
 
   fond() {
     const C = this.couleurs(); if (this.f && this.C.cle === C.cle) return this.f; this.C = C;
-    const D = this.jeu.monde.D, S = D.carteSol, W = D.sw >> 1, H = D.sh >> 1, p = document.createElement('canvas'); p.width = W; p.height = H;
+    // mètres par pixel : assez fin pour les rues, sans dépasser la taille de toile permise par iOS
+    const D = this.jeu.monde.D, M = this.M = Math.max(2.5, Math.sqrt(D.largeur * D.hauteur / 11e6)), S = D.carteSol, W = D.sw, H = D.sh, p = document.createElement('canvas'); p.width = W; p.height = H;
     const x = p.getContext('2d'), I = x.createImageData(W, H), A = I.data;
-    for (let j = 0, k = 0; j < H; j++) for (let i = 0; i < W; i++, k += 4) { const s = (j * 2 * D.sw + i * 2) * 4, t = S[s + 3] > 128 ? C.eau : S[s] > 126 ? C.route : S[s + 1] > 128 ? C.vert : C.sol; A[k] = t[0]; A[k + 1] = t[1]; A[k + 2] = t[2]; A[k + 3] = 255; }
+    for (let j = 0, k = 0; j < H; j++) for (let i = 0; i < W; i++, k += 4) { const s = (j * D.sw + i) * 4, t = S[s + 3] > 128 ? C.eau : S[s] > 126 ? C.route : S[s + 1] > 128 ? C.vert : C.sol; A[k] = t[0]; A[k + 1] = t[1]; A[k + 2] = t[2]; A[k + 3] = 255; }
     x.putImageData(I, 0, 0);
     const f = this.f ?? document.createElement('canvas'); f.width = Math.round(D.largeur / M); f.height = Math.round(D.hauteur / M); const c = f.getContext('2d'), e = 1 / D.q / M; c.drawImage(p, 0, 0, f.width, f.height); p.width = 0;
     c.fillStyle = C.bati; c.beginPath(); const { x: X, z: Z } = D.contours, ox = D.x0 / M, oz = D.z0 / M;
@@ -27,17 +27,17 @@ export class Carte {
 
   // Dessine la carte centrée sur (x, z). ech : pixels par mètre ; tourne : angle de la vue, ou null pour garder le nord en haut.
   peindre(c, w, h, dpr, { x, z, ech, tourne = null, marge = 0, noms = false }) {
-    const f = this.fond(), D = this.jeu.monde.D, C = this.C, a = tourne === null ? 0 : tourne + Math.PI, ca = Math.cos(a), sa = Math.sin(a), k = ech * M;
+    const f = this.fond(), M = this.M, D = this.jeu.monde.D, C = this.C, a = tourne === null ? 0 : tourne + Math.PI, ca = Math.cos(a), sa = Math.sin(a), k = ech * M;
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = `rgb(${C.sol})`; c.fillRect(0, 0, w, h);
     c.save(); c.translate(w / 2, h / 2); c.rotate(a); c.scale(k, k); c.imageSmoothingQuality = 'high';
     const r = Math.hypot(w, h) / 2 / k + 2, cx = (x - D.x0) / M, cz = (z - D.z0) / M, sx = Math.max(0, cx - r), sz = Math.max(0, cz - r), sw = Math.min(f.width, cx + r) - sx, sh = Math.min(f.height, cz + r) - sz;
-    if (sw > 0 && sh > 0) c.drawImage(f, sx, sz, sw, sh, sx - cx, sz - cz, sw, sh); c.restore();
+    if (sw > 0 && sh > 0) c.drawImage(f, sx, sz, sw, sh, sx - cx, sz - cz, sw, sh); c.restore(); if (noms && ech > .5) this.contours(c, w, h, x, z, ech);
     const R = Math.min(w, h) / 2 - marge, vers = (px, pz) => { const u = (px - x) * ech, v = (pz - z) * ech; let X = u * ca - v * sa, Y = u * sa + v * ca, dehors = false; if (marge) { const l = Math.hypot(X, Y); if (l > R) { X *= R / l; Y *= R / l; dehors = true; } } return [w / 2 + X, h / 2 + Y, dehors]; };
     c.textAlign = 'center'; c.textBaseline = 'middle'; const police = getComputedStyle(document.body).fontFamily, J = this.jeu;
     const ecrire = (t, X, Y, s = 12) => { c.font = `500 ${s}px ${police}`; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = C.halo; c.strokeText(t, X, Y); c.fillStyle = C.texte; c.fillText(t, X, Y); };
     // lieux : losange plein quand le lumignon est allumé
     for (const l of J.lumignons.l) { const [X, Y, d] = vers(l.x, l.z); if (d) continue; const s = noms ? 6 : 4; c.beginPath(); c.moveTo(X, Y - s); c.lineTo(X + s, Y); c.lineTo(X, Y + s); c.lineTo(X - s, Y); c.closePath(); c.fillStyle = J.lumignons.pris.has(l.nom) ? C.lampe : C.halo; c.fill(); c.lineWidth = 1.5; c.strokeStyle = C.texte; c.stroke(); if (noms && ech > .16) ecrire(l.nom, X, Y - 14); }
-    if (J.cibles.halo.visible) for (const t of J.cibles.l) if (t.etat === 'vol') { const [X, Y, d] = vers(t.p.x, t.p.z); if (d) continue; c.beginPath(); c.arc(X, Y, 3, 0, 7); c.fillStyle = C.cible; c.fill(); }
+    if (J.cibles.halo.visible) for (const t of J.cibles.toutes) if (t.etat === 'vol') { const [X, Y, d] = vers(t.p.x, t.p.z); if (d) continue; c.beginPath(); c.arc(X, Y, 3, 0, 7); c.fillStyle = C.cible; c.fill(); }
     // points posés par le joueur
     for (const p of J.reperes.l) {
       const [X, Y, d] = vers(p.x, p.z), s = noms ? 13 : d ? 6 : 8, suivi = J.reperes.suivi === p.n; c.beginPath(); c.arc(X, Y, s, 0, 7); c.fillStyle = C.moi; c.fill(); c.lineWidth = suivi ? 3 : 1.5; c.strokeStyle = suivi ? C.lampe : C.halo; c.stroke();
@@ -48,6 +48,12 @@ export class Carte {
     // le héros : une pointe dans le sens où il regarde
     const H = J.acteur, [X, Y] = vers(H.p.x, H.p.z), an = J.vue.lacet - (tourne === null ? 0 : tourne), s = noms ? 11 : 8; c.save(); c.translate(X, Y); c.rotate(tourne === null ? Math.PI - an : -an); c.beginPath(); c.moveTo(0, -s); c.lineTo(s * .72, s * .8); c.lineTo(0, s * .4); c.lineTo(-s * .72, s * .8); c.closePath(); c.fillStyle = C.texte; c.fill(); c.lineWidth = 2; c.strokeStyle = C.halo; c.stroke(); c.restore();
     if (marge) { const nx = -Math.sin(-a), ny = -Math.cos(-a); ecrire('N', w / 2 + nx * (R - 2), h / 2 + ny * (R - 2), 11); }
+  }
+
+  // Vue rapprochée : les bâtiments sont retracés, car le fond serait flou.
+  contours(c, w, h, x, z, ech) {
+    const D = this.jeu.monde.D, { x: X, z: Z } = D.contours, e = ech / D.q, ox = w / 2 - x * ech, oz = h / 2 - z * ech, lx = w / 2 / ech + 60, lz = h / 2 / ech + 60; c.fillStyle = this.C.bati; c.strokeStyle = this.C.traitBati; c.lineWidth = 1;
+    for (const b of D.bat) { if (Math.abs(b.x - x) > lx || Math.abs(b.z - z) > lz) continue; c.beginPath(); for (let a = 0, k = b.contour; a < b.nbAnneaux; a++) { const n = D.t.anneaux[b.anneau + a]; for (let i = 0; i < n; i++, k++) i ? c.lineTo(X[k] * e + ox, Z[k] * e + oz) : c.moveTo(X[k] * e + ox, Z[k] * e + oz); c.closePath(); } c.fill(); c.stroke(); }
   }
 
   toile(c) { const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio), w = Math.round(r.width * d), h = Math.round(r.height * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return [c.getContext('2d'), r.width, r.height, d]; }
@@ -64,8 +70,8 @@ export class Carte {
     const peindre = this.repeindre = () => { const [x, w, h, d] = this.toile(c); this.peindre(x, w, h, d, { ...this.vue, noms: true }); };
     const texte = () => { const p = R.l.find(p => p.n === this.choisi), t = this.trouve, a = d => `À ${distance(Math.hypot(d.x - H.p.x, d.z - H.p.z))}.`; z.querySelector('footer p').textContent = t ? `${t.voulu ? `Pas de ${t.voulu} dans cette rue. Le plus proche : ` : ''}${t.titre}, ${t.detail}. ${a(t)}` : p ? `Point ${p.n}, ${this.jeu.monde.quartier(p.x, p.z)}. ${a(p)}` : R.l.length ? 'Touche la carte pour poser un point, ou un point pour le choisir.' : 'Cherche une adresse ou touche la carte pour poser un point.'; const b = z.querySelector('[data-act-point]'); b.hidden = !p && !t; z.querySelector('[data-c=teleporter]').hidden = !p && !t; b.lastElementChild.hidden = !p; if (t) b.firstElementChild.textContent = 'Poser un point'; else if (p) b.firstElementChild.textContent = R.suivi === p.n ? 'Ne plus suivre' : 'Suivre'; peindre(); };
     const monde = e => { const r = c.getBoundingClientRect(); return { x: this.vue.x + (e.clientX - r.left - r.width / 2) / this.vue.ech, z: this.vue.z + (e.clientY - r.top - r.height / 2) / this.vue.ech }; };
-    const borner = () => { const D = this.jeu.monde.D, v = this.vue; v.ech = Math.min(2.4, Math.max(.07, v.ech)); v.x = Math.min(D.x0 + D.largeur, Math.max(D.x0, v.x)); v.z = Math.min(D.z0 + D.hauteur, Math.max(D.z0, v.z)); peindre(); };
-    const zoomer = (e, k) => { const a = monde(e); this.vue.ech = Math.min(2.4, Math.max(.07, this.vue.ech * k)); const b = monde(e); this.vue.x += a.x - b.x; this.vue.z += a.z - b.z; borner(); };
+    const borner = () => { const D = this.jeu.monde.D, v = this.vue; v.ech = Math.min(2.4, Math.max(.035, v.ech)); v.x = Math.min(D.x0 + D.largeur, Math.max(D.x0, v.x)); v.z = Math.min(D.z0 + D.hauteur, Math.max(D.z0, v.z)); peindre(); };
+    const zoomer = (e, k) => { const a = monde(e); this.vue.ech = Math.min(2.4, Math.max(.035, this.vue.ech * k)); const b = monde(e); this.vue.x += a.x - b.x; this.vue.z += a.z - b.z; borner(); };
     c.addEventListener('pointerdown', e => { c.setPointerCapture?.(e.pointerId); if (!doigts.size) bouge = 0; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (doigts.size > 1) { bouge = 99; const [a, b] = [...doigts.values()]; ecart = Math.hypot(a.x - b.x, a.y - b.y); } });
     c.addEventListener('pointermove', e => {
       const p = doigts.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; bouge += Math.hypot(dx, dy); if (bouge < 8) return;

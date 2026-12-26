@@ -54,7 +54,7 @@ class Jeu {
     try {
       const v = VILLES.find(x => x.id === this.villeId), ui = this.ui;
       const [D, ville] = await Promise.all([Donnees.charger(adresseDonnees(v), p => ui.progres(p * .5)), configurer(v)]);
-      const pj = p => projeter(p, ville.config.origine); for (const q of ville.config.quartiers) q.xz = q.poly.map(pj);
+      const pj = p => projeter(p, ville.config.origine); for (const q of ville.config.quartiers) if (q.poly) q.xz = q.poly.map(pj); else q.xzCentre = pj(q.centre);
       this.lieux = ville.config.lieux.map(([nom, ...p]) => { const [x, z] = pj(p); return { nom, x, z }; });
       const [dx, dz] = pj(ville.config.depart); this.depart = { x: dx, z: dz, a: ville.config.depart[2] * Math.PI / 180 };
       ui.progres(.5, 'Peinture des façades…');
@@ -95,7 +95,7 @@ class Jeu {
     this.ui.plan.ouvrir(this.ui.z, () => this.reprendre());
   }
   quitter() { this.lumignons.montrer(false); this.reperes.montrer(false); this.ui.plan.m = null; this.etat = 'accueil'; this.acteur.controle?.rendre(); this.eteindre(); this.ui.accueil({ heros: HEROS, villes: VILLES, hero: this.heroId, ville: this.villeId, pret: true }); }
-  async aller(l) { this.etat = 'pause'; this.entrees.actif = false; this.ui.message(`Direction ${l.nom}…`); await this.charger(l); this.placer({ x: l.x + 5, z: l.z + 5, a: this.vue.lacet }); this.reprendre(); }
+  async aller(l) { this.etat = 'pause'; this.entrees.actif = false; this.ui.message(`Direction ${l.nom}…`); await this.charger(l); this.placer({ ...this.monde.degage(l.x + 5, l.z + 5), a: this.vue.lacet }); this.reprendre(); }
   // Vraies adresses de la ville, lues au premier besoin.
   adresses() { const v = VILLES.find(x => x.id === this.villeId); return this.adr ??= fetch(adresseRecherche(v)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => new Adresses(d, this.lieux, v.nom)).catch(e => { this.adr = null; throw e; }); }
   // Disparaît ici, réapparaît au pied du lieu voulu, tourné vers lui.

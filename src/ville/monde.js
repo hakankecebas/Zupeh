@@ -112,7 +112,9 @@ export class Monde {
   }
 
   quartier(x, z) {
-    for (const q of this.ville.config.quartiers) { let d = false; const P = q.xz; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) d = !d; if (d) return q.nom; }
-    return this.ville.config.nom;
+    const L = this.ville.config.quartiers;
+    for (const q of L) { if (!q.xz) continue; let d = false; const P = q.xz; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) d = !d; if (d) return q.nom; }
+    let mieux = this.ville.config.nom, m = 1e9; for (const q of L) if (q.xzCentre) { const d = Math.hypot(q.xzCentre[0] - x, q.xzCentre[1] - z); if (d < m) { m = d; mieux = q.nom; } }
+    return mieux;
   }
 }

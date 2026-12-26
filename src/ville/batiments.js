@@ -1,7 +1,6 @@
 // Construit le maillage d'un bâtiment réel : murs, corniches, acrotères, toit, cheminées.
 import { Batisseur, STYLE, TYPE, TRAVEE } from './batisseur.js';
 
-const ECH = 1 / 8;
 const PIERRE = [214, 204, 184];
 
 export function poserBatiment(B, D, b, detail) {
@@ -16,7 +15,7 @@ export function poserBatiment(B, D, b, detail) {
       const e = A[k + i];
       if (e === 2) continue;                       // mur entièrement caché par le voisin
       const p = k + i, q = k + (i + 1) % n;
-      const ax = X[p] * ECH, az = Z[p] * ECH, bx = X[q] * ECH, bz = Z[q] * ECH, L = Math.hypot(bx - ax, bz - az);
+      const ax = X[p] / D.q, az = Z[p] / D.q, bx = X[q] / D.q, bz = Z[q] / D.q, L = Math.hypot(bx - ax, bz - az);
       if (L < .05) continue;
       const vitre = b.style === STYLE.bureau, uni = e === 1 || (L < 1.5 && !vitre);
       B.mur(ax, az, bx, bz, bas, bas, haut + acrotere, haut + acrotere, {
@@ -40,7 +39,7 @@ export function poserBatiment(B, D, b, detail) {
   // toit
   const { x: RX, z: RZ, y: RY } = D.toitS, T = D.t.toitT, type = plat ? (b.style === STYLE.bureau ? TYPE.zinc : TYPE.terrasse) : TYPE.tuile;
   for (let t = b.rt; t < b.rt + b.nt; t++) {
-    const P = j => { const v = b.rs + T[t * 3 + j]; return [RX[v] * ECH, haut + RY[v] / 20, RZ[v] * ECH]; };
+    const P = j => { const v = b.rs + T[t * 3 + j]; return [RX[v] / D.q, haut + RY[v] / 20, RZ[v] / D.q]; };
     const a = P(0), c = P(1), d = P(2);
     if (plat) {
       const s = B.nb;
@@ -57,7 +56,7 @@ function cheminees(B, D, b, haut) {
   for (let v = b.rs; v < b.rs + b.ns; v++) if (RY[v] > 24) pics.push(v);
   const n = Math.min(3, pics.length);
   for (let i = 0; i < n; i++) {
-    const v = pics[(b.graine + i * 7) % pics.length], x = RX[v] * ECH, z = RZ[v] * ECH, y = haut + RY[v] / 20;
+    const v = pics[(b.graine + i * 7) % pics.length], x = RX[v] / D.q, z = RZ[v] / D.q, y = haut + RY[v] / 20;
     const p0 = b.contour, a = Math.atan2(D.contours.z[p0 + 1] - D.contours.z[p0], D.contours.x[p0 + 1] - D.contours.x[p0]);
     B.boite(x, z, .95, .3, a, y - .8, y + 1.1, { coul: [186, 150, 122], coulToit: [120, 90, 75], graine: b.graine });
     for (const d of [-.55, 0, .55]) B.boite(x + Math.cos(a) * d, z + Math.sin(a) * d, .12, .12, a, y + 1.1, y + 1.55, { coul: [176, 92, 60], coulToit: [40, 34, 30] });

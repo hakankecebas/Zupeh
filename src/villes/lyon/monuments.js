@@ -88,8 +88,8 @@ export function monuments(D) {
   if (incity) L.push({ nom: 'Tour Incity', x: incity[1], z: incity[2], construire: B => { const [, x, z, y] = incity; B.pointe(rect(x, z, 9, 9, .15), y, x, z, y + 14, { coul: teinte('#a9b8bf'), type: TYPE.zinc }); B.barre([x, y + 8, z], [x, y + 42, z], .5, { coul: CLAIR }); } });
 
   // Place Bellecour : statue équestre de Louis XIV
-  L.push({ nom: 'Louis XIV', x: 4, z: 18, construire(B, D) {
-    const x = 4, z = 18, s = D.sol(x, z), a = 1.22, br = teinte('#4f6457'), P = (u, v) => [x + Math.cos(a) * u - Math.sin(a) * v, z + Math.sin(a) * u + Math.cos(a) * v], b = (u, v, y, U, V, Y, e) => { const p = P(u, v), q = P(U, V); B.barre([p[0], s + y, p[1]], [q[0], s + Y, q[1]], e, { coul: br, type: TYPE.metal }); };
+  L.push({ nom: 'Louis XIV', x: -229.4, z: 262.5, construire(B, D) {
+    const x = -229.4, z = 262.5, s = D.sol(x, z), a = 1.22, br = teinte('#4f6457'), P = (u, v) => [x + Math.cos(a) * u - Math.sin(a) * v, z + Math.sin(a) * u + Math.cos(a) * v], b = (u, v, y, U, V, Y, e) => { const p = P(u, v), q = P(U, V); B.barre([p[0], s + y, p[1]], [q[0], s + Y, q[1]], e, { coul: br, type: TYPE.metal }); };
     B.boite(x, z, 4.2, 3, a, s - .5, s + .5, { coul: PIERRE }); B.boite(x, z, 2.9, 1.5, a, s + .5, s + 5.4, { coul: CLAIR }); B.boite(x, z, 3.2, 1.8, a, s + 5.4, s + 5.9, { coul: CLAIR });
     b(-1.3, 0, 8.1, 1.3, 0, 8.3, .55); b(1.2, 0, 8.4, 2.1, 0, 9.9, .3); b(2, 0, 9.9, 2.8, 0, 9.4, .22); b(-1.6, 0, 8.3, -2.3, 0, 6.6, .13);
     b(-1.2, .3, 8, -1.3, .3, 5.9, .16); b(-1.2, -.3, 8, -.9, -.3, 5.9, .16); b(1.2, .3, 8, 1.1, .3, 5.9, .15); b(1.2, -.3, 8, 1.9, -.3, 7.2, .15); b(1.9, -.3, 7.2, 1.7, -.3, 6.5, .12);

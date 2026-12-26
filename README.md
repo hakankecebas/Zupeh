@@ -62,7 +62,7 @@ python3 tools/adresses.py donnees/<id> src/villes/<id>
 
 ## Ce qui est réel, ce qui est estimé
 
-- **Réel** : emprise des bâtiments, rues, passages piétons, fleuves, ponts, parcs, arbres isolés, lampadaires, relief (terrain de l'IGN), hauteur mesurée de 93 % des bâtiments (29 256 sur 31 476).
+- **Réel** : emprise des bâtiments, rues, passages piétons, fleuves, ponts, parcs, arbres isolés, lampadaires, relief (terrain de l'IGN), hauteur mesurée de 92 % des bâtiments (84 291 sur 92 068).
 - **Estimé** : la hauteur des bâtiments restants, d'après leurs voisins comparables, et la position des fenêtres. Le style des façades dépend du quartier et du type de bâtiment, les couleurs sont tirées d'une palette par quartier quand OpenStreetMap ne les donne pas.
 - **Inventé** : voitures, position des arbres dans les bois. Les monuments sont modélisés à la main, de façon simplifiée.
 

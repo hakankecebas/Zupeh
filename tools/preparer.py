@@ -8,6 +8,7 @@ import gzip, hashlib, json, math, os, struct, subprocess, sys, tempfile
 import numpy as np, shapely, pyarrow.parquet as pq, mapbox_earcut as earcut
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
+from scipy.spatial import cKDTree
 from shapely.geometry import Polygon, LineString, Point
 
 SRC, DST = sys.argv[1], sys.argv[2]
@@ -16,9 +17,9 @@ LON0, LAT0 = CFG["origine"]
 _s = math.sin(math.radians(LAT0)); _w = 1 - 0.00669438 * _s * _s
 KX = math.radians(1) * 6378137 / math.sqrt(_w) * math.cos(math.radians(LAT0))
 KZ = math.radians(1) * 6378137 * (1 - 0.00669438) / _w ** 1.5
-Q = 8            # précision des plans : 1/8 m
+Q = CFG.get("precision", 6)     # unités par mètre : ±32767 / Q doit couvrir la ville
 CELL = 8         # pas du relief
-SDFM = 2         # pas de la carte du sol
+SDFM = CFG.get("solPas", 3.2)  # pas de la carte du sol, diviseur de 256
 STYLES = ["vieux", "presquile", "canut", "moderne", "bureau", "industrie", "monument", "maison"]
 
 
@@ -152,12 +153,12 @@ fl = np.array([a["num_floors"] or 0 for a, _, _ in polys], float)
 cls = [(a.get("class") or (b or {}).get("class") or "") for a, _, b in polys]
 sub = [(a.get("subtype") or (b or {}).get("subtype") or "") for a, _, b in polys]
 par = [b for _, _, b in polys]
-quart = [(Polygon(to_xz(q["poly"])), q["style"]) for q in CFG["quartiers"]]
-qstyle = [next((s for p, s in quart if p.contains(Point(c))), None) for c in C]
+quart = [(Polygon(to_xz(q["poly"])), q["style"]) for q in CFG["quartiers"] if "poly" in q]
+centres = [q for q in CFG["quartiers"] if "centre" in q]; kq = cKDTree(to_xz([q["centre"] for q in centres])) if centres else None   # ailleurs : le centre le plus proche
+qstyle = [next((s for p, s in quart if p.contains(Point(c))), centres[kq.query(c)[1]].get("style") if centres else None) for c in C]
 SMALL = {"garage", "garages", "service", "shed", "hut", "kiosk", "toilets", "greenhouse", "allotment_house", "guardhouse", "storage_tank", "transportation"}
 
 # Étages inconnus : médiane des voisins connus de taille comparable (estimation assumée).
-from scipy.spatial import cKDTree
 hign, eign, toitign = np.zeros(len(polys)), np.zeros(len(polys)), [None] * len(polys)
 if os.path.exists(f"{SRC}/ign_batiments.json"):   # hauteurs mesurées (à la gouttière) et étages de la BD TOPO
     ib = json.load(open(f"{SRC}/ign_batiments.json"))
@@ -402,11 +403,12 @@ print("ponts", len(pont), [round(p.area) for p in pont][:40])
 def sdf(mask):
     d = nd.distance_transform_edt(mask) - nd.distance_transform_edt(~mask)
     d = d - np.sign(d) * .5
-    h, w = d.shape; d = d.reshape(h // SDFM, SDFM, w // SDFM, SDFM).mean((1, 3))
+    h, w = d.shape; d = d.reshape(h // 2, 2, w // 2, 2).mean((1, 3)) * (SDFM / 2)
     return np.clip(np.round(128 + d * 10), 0, 255).astype(np.uint8)
 
 
-wm1 = raster([p for _, p in water], 1); rd = raster(road, 1); gr = raster(green, 1) & ~rd; pv = raster(pave, 1) & ~rd & ~gr
+_f = SDFM / 2   # masques deux fois plus fins que la carte
+wm1 = raster([p for _, p in water], _f); rd = raster(road, _f); gr = raster(green, _f) & ~rd; pv = raster(pave, _f) & ~rd & ~gr
 S4 = np.stack([sdf(rd), sdf(gr), sdf(pv), sdf(wm1)])
 sd = S4.astype(np.int16); sd[:, :, 1:] -= S4[:, :, :-1].astype(np.int16)
 out["sol"] = (sd & 255).astype(np.uint8)

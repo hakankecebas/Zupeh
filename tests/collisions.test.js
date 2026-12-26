@@ -46,6 +46,6 @@ test('le rayon trouve la façade puis le sol', () => {
 });
 
 test('au milieu de la Saône, on flotte', () => {
-  const W = new Collisions(D); W.lacs = []; let p; for (let x = -400; x < 0 && !p; x += 5) if (D.distance(x, -400, 3) > 11) p = V(x, 20, -400);
+  const W = new Collisions(D); W.lacs = []; let p; for (let x = -640; x < -230 && !p; x += 5) if (D.distance(x, -155, 3) > 11) p = V(x, 20, -155);
   const c = corps(p, V(0, 0, 0)); for (let i = 0; i < 600; i++) { c.v.y -= .2; W.avancer(c, 1 / 120); } assert.ok(c.eau && Math.abs(c.p.y + .9) < .01);
 });
