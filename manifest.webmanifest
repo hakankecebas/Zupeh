@@ -1,0 +1,2 @@
+{ "name": "Zupeh", "short_name": "Zupeh", "lang": "fr", "start_url": "./", "display": "fullscreen", "background_color": "#121318", "theme_color": "#121318",
+  "icons": [{ "src": "icone-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "icone.svg", "sizes": "any", "type": "image/svg+xml" }] }

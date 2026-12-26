@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="">
+<title>Zupeh</title>
+<meta name="description" content="Un jeu de super-héros dans les vraies villes de France.">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Zupeh"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icone.svg"><link rel="apple-touch-icon" href="icone-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="lumen/tokens.css"><link rel="stylesheet" href="lumen/bundle.css"><link rel="stylesheet" href="lumen/shell.css"><link rel="stylesheet" href="src/interface/jeu.css">
+<script src="lumen/lumen.js"></script>
+<link rel="modulepreload" href="lib/three.module.min.js">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="scene" tabindex="-1"></canvas>
+<div id="interface"></div>
+<noscript>Active JavaScript pour jouer.</noscript>
+<script type="module" src="src/jeu.js"></script>
+</body>
+</html>

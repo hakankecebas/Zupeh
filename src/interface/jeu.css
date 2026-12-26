@@ -1,0 +1,48 @@
+/* Uniquement le plateau et sa surcouche. Couleurs, rayons et espaces viennent des jetons Lumen. */
+html,body{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+#interface{position:fixed;inset:0;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#interface>*{pointer-events:none}
+#interface button{pointer-events:auto}
+
+.menu{position:absolute;inset:auto 0 0;max-width:var(--size-content-max);margin:0 auto;max-height:72dvh;overflow:auto;pointer-events:auto!important;background:var(--surface);border-radius:var(--radius-xl) var(--radius-xl) 0 0;
+  padding:var(--space-5) calc(var(--space-4) + env(safe-area-inset-right)) calc(var(--space-4) + env(safe-area-inset-bottom)) calc(var(--space-4) + env(safe-area-inset-left));display:flex;flex-direction:column;gap:var(--space-3)}
+.menu header{display:flex;align-items:center}
+.menu header h1{flex:1}
+.choix{position:relative;overflow:hidden;display:flex;align-items:center;gap:var(--space-3);width:100%;min-height:64px;text-align:left;border:0;color:var(--on-surface);font:inherit;cursor:pointer;padding:var(--space-3)}
+.choix[aria-pressed=true]{background:var(--primary-container);color:var(--on-primary-container)}
+.choix:focus-visible{outline:3px solid var(--primary);outline-offset:-3px}
+.choix>span:nth-child(2){flex:1;display:grid;gap:2px}
+.choix .pastilles{width:40px;height:40px;border-radius:var(--radius-sm);overflow:hidden;display:flex;flex:none}
+.choix .pastilles i{flex:1}
+.choix .lm-icon{flex:none}
+@media(orientation:landscape) and (max-height:600px),(min-width:900px){
+  .menu{inset:0 auto 0 0;margin:0;width:min(400px,50vw);max-height:none;border-radius:0 var(--radius-xl) var(--radius-xl) 0;justify-content:safe center}
+}
+
+.haut{position:absolute;inset:0 0 auto;display:flex;align-items:flex-start;gap:var(--space-2);padding:calc(var(--space-2) + env(safe-area-inset-top)) calc(var(--space-3) + env(safe-area-inset-right)) 0 calc(var(--space-3) + env(safe-area-inset-left))}
+.lieu{flex:1;display:flex}
+.lieu>div{display:flex;align-items:center;gap:var(--space-2);min-height:48px;padding:var(--space-1) var(--space-4) var(--space-1) var(--space-3);border-radius:var(--radius-md);background:var(--surface-container)}
+.lieu b{display:block}
+.lieu svg{transition:none}
+
+.actions{position:absolute;right:calc(var(--space-4) + env(safe-area-inset-right));bottom:calc(var(--space-5) + env(safe-area-inset-bottom));width:168px;height:176px}
+.actions button{position:absolute;width:72px;height:72px;touch-action:none}
+.actions button svg{width:32px;height:32px}
+.actions [data-b=a]{right:0;bottom:0;width:88px;height:88px}
+.actions [data-b=saut]{right:92px;bottom:0}
+.actions [data-b=b]{right:8px;bottom:96px}
+.actions [data-b=c]{right:88px;bottom:80px}
+.actions button.bas{background:var(--primary);color:var(--on-primary)}
+.stick{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:color-mix(in srgb,var(--surface-container) 55%,transparent)}
+.stick i{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:var(--secondary-container)}
+.viseur{position:absolute;left:0;top:0;width:24px;height:24px;margin:-12px 0 0 -12px;color:var(--on-light)}
+.viseur svg{display:block;width:24px;height:24px}
+.aide{position:absolute;left:50%;transform:translateX(-50%);top:calc(72px + env(safe-area-inset-top));width:max-content;max-width:min(calc(100vw - 32px),420px)}
+.souris .actions,.souris .stick{display:none}
+.sh-toast{pointer-events:none}
+.touches{display:grid;grid-template-columns:auto 1fr;gap:var(--space-2) var(--space-4);margin:0}
+.touches dt{font-weight:500;color:var(--on-surface)}.touches dd{margin:0;color:var(--on-surface-variant)}
+.liste--duo{display:grid!important;grid-template-columns:1fr 1fr}
+.menu [data-zone=bas]{position:sticky;bottom:0;background:var(--surface);padding-top:var(--space-1)}
+.liste{display:flex;flex-direction:column;gap:var(--space-2)}
