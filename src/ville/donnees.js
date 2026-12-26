@@ -1,7 +1,7 @@
 // Lecture d'un fichier ville.bin (produit par tools/preparer.py) et accès au terrain.
 
 async function telecharger(url, progres) {
-  const r = await fetch(url);
+  const r = await fetch(url, { cache: 'no-cache' });      // gardé en cache, mais jamais d'une version plus ancienne que le code
   if (!r.ok) throw new Error(`${url} : ${r.status}`);
   const total = +r.headers.get('content-length') || 7e6;
   const lecteur = r.body.getReader(), morceaux = [];

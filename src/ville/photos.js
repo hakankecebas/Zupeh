@@ -21,7 +21,7 @@ export class Photos {
   async charger(zone) {
     this.zone = zone; this.etat = 'charge';
     try {
-      const r = await fetch(zone.adresse(this.q.photo)); if (!r.ok) throw new Error(r.status);
+      const r = await fetch(zone.adresse(this.q.photo), { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
       const image = await createImageBitmap(await r.blob());
       if (this.zone !== zone) return image.close();
       const t = new THREE.Texture(image); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;

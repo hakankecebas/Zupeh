@@ -8,6 +8,7 @@ Jeu de super-héros 3D dans de vraies villes de France. Site statique, sans buil
 - **Collisions = triangles affichés.** Tout solide ajouté passe par `Batisseur` (`src/ville/batisseur.js`) ou `Decor.collisions`.
 - Textures fabriquées au chargement (`src/rendu/textures.js`), aucune ressource externe. Seule exception : les relevés de `src/villes/<id>/photos/`, générés par `tools/photos.py`, `tools/facades.py` et `tools/limites.py`, chargés à l'approche du quartier (`src/ville/photos.js`, `src/ville/facades.js`, `src/ville/limites.js`). Refaire les trois si `ville.bin` change : les façades sont repérées par numéro de sommet et corrigent la hauteur des immeubles.
 - `ville.bin` est généré par `tools/preparer.py` : ne pas l'éditer. Tout changement de format se répercute dans `src/ville/donnees.js`.
+- GitHub Pages laisse le navigateur garder les fichiers dix minutes : le jeu démarre par `src/demarrage.js`, qui vérifie chaque module, et tout `fetch` de données passe `cache: 'no-cache'`. Sinon deux versions se mélangent et le chargement échoue.
 - Un shader de héros est mis en cache par `id` : chaque fiche doit avoir un `id` unique.
 - Budget téléphone (qualité « Équilibrée ») : environ 1 million de triangles et 130 appels de dessin par image.
 

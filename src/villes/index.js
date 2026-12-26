@@ -7,11 +7,11 @@ export const VILLES = [
 const url = f => new URL(f, import.meta.url);
 
 export async function configurer(v, D) {
-  const config = await (await fetch(url(`./${v.id}/ville.json`))).json();
+  const config = await (await fetch(url(`./${v.id}/ville.json`), { cache: 'no-cache' })).json();
   const { monuments } = await v.monuments();
   const photos = await Promise.all((config.photos ?? []).map(async p => {
     const [x, z] = projeter(p.centre, config.origine), f = s => url(`./${v.id}/photos/${p.id}-${s}`).href;
-    const [arbres, facades, limites] = await Promise.all(['arbres.json', 'facades.json', 'limites.json'].map(n => fetch(f(n)).then(r => r.ok ? r.json() : null).catch(() => null)));
+    const [arbres, facades, limites] = await Promise.all(['arbres.json', 'facades.json', 'limites.json'].map(n => fetch(f(n), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)));
     return { x, z, cote: p.cote, arbres, facades, limites, adresse: taille => f(taille + '.jpg') };
   }));
   return { v, config, monuments, photos };

@@ -33,7 +33,7 @@ export class Facades {
   async charger(t, f, s, niveau) {
     f.voulu = niveau; this.enCours++;
     try {
-      const r = await fetch(s.adresse(niveau === 1)); if (!r.ok) throw new Error(r.status);
+      const r = await fetch(s.adresse(niveau === 1), { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
       const image = await createImageBitmap(await r.blob()); if (f.fini) return image.close();
       const x = new THREE.Texture(image); x.flipY = false; x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; x.needsUpdate = true; x.onUpdate = () => { image.close(); x.onUpdate = null; };
       const u = t.bati.material.facades; u.value?.dispose(); u.value = x; t.bati.material.presence.value = 1; f.niveau = niveau;

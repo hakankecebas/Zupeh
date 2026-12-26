@@ -21,6 +21,8 @@ Aucune étape de construction : les fichiers du dépôt sont ceux du site.
 | Autres pouvoirs | petits boutons | clic droit ou E, F, R |
 | Carte, adresses et points | toucher la mini-carte | M |
 
+Le site en ligne se met à jour tout seul à chaque envoi sur `main` : https://hakankecebas.github.io/Zupeh/
+
 ## Héros
 
 - **Mefstique**, l'homme moustique : il vole, passe le mur du son, pique des drones et des présidents de club, boit leur énergie, s'accroche aux murs et aux plafonds, se change en essaim et voit les drones à travers les murs.
