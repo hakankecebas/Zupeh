@@ -1,0 +1,50 @@
+{
+  "id": "lyon",
+  "nom": "Lyon",
+  "origine": [4.832, 45.7578],
+  "emprise": [4.8055, 45.7285, 4.8715, 45.7865],
+  "quartiers": [
+    { "nom": "Vieux Lyon", "style": "vieux", "sol": "pave", "poly": [[4.8165,45.7500],[4.8262,45.7500],[4.8285,45.7575],[4.8302,45.7640],[4.8285,45.7672],[4.8235,45.7670],[4.8232,45.7610],[4.8210,45.7560]] },
+    { "nom": "Pentes de la Croix-Rousse", "style": "canut", "poly": [[4.8225,45.7675],[4.8300,45.7677],[4.8400,45.7690],[4.8420,45.7745],[4.8380,45.7815],[4.8190,45.7815],[4.8175,45.7740]] },
+    { "nom": "Confluence", "style": "moderne", "poly": [[4.8100,45.7290],[4.8245,45.7290],[4.8275,45.7440],[4.8245,45.7475],[4.8155,45.7475]] },
+    { "nom": "Presqu'île", "style": "presquile", "poly": [[4.8180,45.7475],[4.8290,45.7475],[4.8395,45.7570],[4.8405,45.7690],[4.8300,45.7677],[4.8303,45.7640],[4.8285,45.7575],[4.8250,45.7520]] },
+    { "nom": "Brotteaux", "style": "presquile", "poly": [[4.8400,45.7580],[4.8420,45.7740],[4.8590,45.7740],[4.8590,45.7640],[4.8500,45.7580]] },
+    { "nom": "Part-Dieu", "style": "moderne", "poly": [[4.8500,45.7560],[4.8640,45.7560],[4.8640,45.7650],[4.8525,45.7650]] },
+    { "nom": "Guillotière", "style": "presquile", "poly": [[4.8290,45.7475],[4.8395,45.7570],[4.8500,45.7580],[4.8500,45.7440],[4.8330,45.7440]] },
+    { "nom": "Fourvière", "style": "maison", "poly": [[4.8130,45.7540],[4.8210,45.7560],[4.8232,45.7610],[4.8235,45.7680],[4.8130,45.7700]] }
+  ],
+  "eau": 162.6,
+  "eaux": { "Lac de la Tête d'Or": 167.2 },
+  "remplaces": [
+    "Basilique Notre-Dame de Fourvière", "Tour de la Prudence", "Tour de la Tempérance", "Tour de la Justice", "Tour de la Force",
+    "Tour métallique de Fourvière", "La Tour Part-Dieu", "Cathédrale Saint-Jean", "Opéra de Lyon"
+  ],
+  "remplacesZone": { "Musée des Confluences": [4.8181, 45.7326, 65] },
+  "depart": [4.82352, 45.76262, 285],
+  "lieux": [
+    ["Esplanade de Fourvière", 4.82335, 45.76235],
+    ["Place Bellecour", 4.83215, 45.75785],
+    ["Place des Terreaux", 4.83390, 45.76745],
+    ["Cathédrale Saint-Jean", 4.82660, 45.76085],
+    ["Opéra de Lyon", 4.83565, 45.76785],
+    ["Place des Jacobins", 4.83355, 45.76045],
+    ["Tour Part-Dieu", 4.85420, 45.76180],
+    ["Gare de la Part-Dieu", 4.85870, 45.76050],
+    ["Tour Incity", 4.85130, 45.76330],
+    ["Gros Caillou", 4.83590, 45.77440],
+    ["Parc de la Tête d'Or", 4.85250, 45.77250],
+    ["Hôtel-Dieu", 4.83690, 45.75870],
+    ["Gare de Perrache", 4.82620, 45.74870],
+    ["Musée des Confluences", 4.81950, 45.73370],
+    ["Place Guichard", 4.84710, 45.75930]
+  ],
+  "solRouge": [[157, -12], [-85, -106], [-152, 62], [96, 139]],
+  "hauteurs": {
+    "Tour Incity": 158, "Tour To-Lyon": 170, "Tour Oxygène": 115, "Tour Swiss Life": 82, "Le Britannia": 48,
+    "Basilique Saint-Bonaventure": 20, "Église Saint-Nizier": 22, "Grand Hôtel-Dieu": 20, "Palais Saint-Pierre": 20,
+    "Palais de Justice Historique de Lyon": 19, "Basilique Saint-Martin d'Ainay": 14, "Gare de Lyon Perrache": 18,
+    "Gare Lyon Part Dieu": 14, "Westfield La Part-Dieu": 24, "Halle Tony Garnier": 20, "Nouveau Palais de Justice": 26,
+    "Église Saint-Polycarpe": 21, "Palais archiépiscopal": 14, "Chapelle de l'Hôtel-Dieu": 24, "Piscine du Rhône": 7,
+    "Hippodrome": 12
+  }
+}

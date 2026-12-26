@@ -1,0 +1,20 @@
+// Pour ajouter une ville : un dossier avec ville.json + ville.bin (voir tools/), puis une ligne ici.
+// Une seule ville est chargée à la fois.
+export const VILLES = [
+  { id: 'lyon', nom: 'Lyon', texte: 'De la Tête d’Or à Confluence, de Fourvière à la Part-Dieu.', monuments: () => import('./lyon/monuments.js') },
+];
+
+const url = f => new URL(f, import.meta.url);
+
+export async function configurer(v, D) {
+  const config = await (await fetch(url(`./${v.id}/ville.json`))).json();
+  const { monuments } = await v.monuments();
+  return { v, config, monuments };
+}
+export const adresseDonnees = v => url(`./${v.id}/ville.bin`).href;
+
+// Conversion longitude/latitude vers le repère du jeu (même formule que tools/preparer.py).
+export function projeter([lon, lat], [lon0, lat0]) {
+  const r = Math.PI / 180, s = Math.sin(lat0 * r), w = 1 - .00669438 * s * s;
+  return [(lon - lon0) * r * 6378137 / Math.sqrt(w) * Math.cos(lat0 * r), -(lat - lat0) * r * 6378137 * (1 - .00669438) / w ** 1.5];
+}
