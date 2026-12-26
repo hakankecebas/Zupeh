@@ -136,9 +136,11 @@ float cote(vec2 p, vec2 a, vec2 b){ vec2 d = normalize(b - a); return dot(p - a,
   vec3 c = mix(trot, pave, pv); c = mix(c, herbe, vert); c = mix(c, bit, route);
   // vrai sol : la photo de loin ; de près, où elle serait floue, sa teinte sur une matière dessinée
   vec4 ph = photo(p, 0.);
-  if (ph.a > 0.) {
+  if (ph.a > 0.) {      // pelouse connue de la carte mais grise sur la photo, car à l'ombre
+    float terne = 1. - smoothstep(.1, .3, (max(ph.r, max(ph.g, ph.b)) - min(ph.r, min(ph.g, ph.b))) / max(ph.g, .01));
+    ph.rgb = mix(ph.rgb, dot(ph.rgb, vec3(.33)) * vec3(.85, 1.2, .4), vert * terne * .75);
     vec3 t = photo(p, 2.5).rgb; float lt = dot(t, vec3(.3, .6, .1)), proche = 1. - smoothstep(12., 55., length(vMonde - cameraPosition));
-    float plante = smoothstep(.0, .12, (t.g - max(t.r, t.b)) / lt) * (1. - route);
+    float plante = smoothstep(.0, .12, (t.g - max(t.r, t.b)) / lt); plante = max(plante, vert * .85) * (1. - route);
     vec3 dur = mix(trot / vec3(.262, .245, .218), pave / vec3(.30, .275, .24), pv); dur = mix(dur, bit / vec3(.075, .077, .082), route);
     vec3 net = mix(mix(trot, pave, pv), bit, route), sol = mix(mix(ph.rgb, t, .75) * dur, net, mix(.5, .8, route));      // moitié teinte réelle, moitié matière
     vec3 matiere = mix(sol, mix(t * 1.1, herbe, .7) * (.7 + .6 * grain), plante);

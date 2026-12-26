@@ -1,12 +1,13 @@
 """Vraies façades des quartiers listés dans `photos` de ville.json, lues dans une maquette photo 3D Tiles (clé `maquette`).
 
-Usage : python3 tools/facades.py <src/villes/xxx> <dossier_cache>      (après preparer.py ; pip install embreex trimesh)
+Usage : python3 tools/facades.py <src/villes/xxx> <dossier_cache> [id du quartier]      (après preparer.py ; pip install embreex trimesh)
+La clé `facades` nomme un quartier de ville.json à tracé (`poly`) pour n'habiller que lui, à 25 m près.
 Chaque mur du jeu est vu de face dans la maquette, puis rangé dans une planche par tuile de 256 m.
 Sortie : photos/<id>-facades.json (`murs` : sommet, x, y, largeur, hauteur ; `unis` : sommet, r, v, b pour un mur jamais vu), photos/<id>-<tuile>.jpg (20 cm par pixel) et photos/<id>-<tuile>-loin.jpg (40 cm).
 """
 import gzip, hashlib, io, json, math, os, pathlib, struct, sys, urllib.parse
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-import numpy as np, requests, trimesh
+import numpy as np, requests, shapely, trimesh
 from PIL import Image, ImageFilter
 from scipy import ndimage as nd
 from trimesh.ray.ray_pyembree import RayMeshIntersector
@@ -37,9 +38,11 @@ def murs(p):
     """{tuile: [(indice du sommet, ax, az, bx, bz, y0, y1, bâtiment)]}, comme dans src/ville/batiments.js."""
     M, X, Z, bat, anneaux, aretes, tuiles = lire_ville(); d = p["cote"] / 2
     cx, cz = (p["centre"][0] - LON0) * KX, -(p["centre"][1] - LAT0) * KZ
+    zone = next((np.array(q["poly"]) for q in CFG["quartiers"] if q["nom"] == p.get("facades")), None)
+    if zone is not None: zone = shapely.Polygon((zone - [LON0, LAT0]) * [KX, -KZ]).buffer(25)
     tuile = np.searchsorted(tuiles, np.arange(len(bat)), side="right") - 1; r = {}; an = k = 0
     for i, b in enumerate(bat):
-        dedans = abs(b["c"][0] - cx) < d and abs(b["c"][1] - cz) < d; base = b["base"] / 20; haut = base + b["h"] / 20
+        dedans = abs(b["c"][0] - cx) < d and abs(b["c"][1] - cz) < d and (zone is None or zone.contains(shapely.Point(b["c"]))); base = b["base"] / 20; haut = base + b["h"] / 20
         y0 = base + b["hMin"] / 20 if b["hMin"] else b["bas"] / 20; y1 = haut + (.7 if b["plat"] and b["h"] > 100 and not b["hMin"] else 0)
         for _ in range(b["m"] & 15):
             n = anneaux[an]; an += 1
@@ -157,8 +160,10 @@ def planche(a):
         if vide.any():      # partie invisible : enduit uni, raccordé en douceur
             d, i = nd.distance_transform_edt(vide, return_indices=True); d = np.clip(d / 4, 0, 1)[..., None]; c = c[i[0], i[1]] * (1 - d) + uni * d
         # les murs photographiés à l'ombre sont éclaircis : le jeu calcule déjà la lumière
-        g = float(np.clip(.6 / (np.percentile(c.mean(2), 60) + .02), .95, 3.2)); t = c.mean((0, 1)); neutre = (t.mean() / (t + .02)) ** min(.6, max(0, g - .9) * .5)
-        clair = lambda v: 1 - np.exp(-1.25 * (v * g * neutre) ** 1.1) if g > 1.3 else np.clip(v * g * neutre, 0, 1)
+        g = float(np.clip(.66 / (np.percentile(c.mean(2), 60) + .02), .95, 3.2)); ombre = min(1, max(0, g - 1) / 1.2); ciel = 1 + ombre * np.array([.16, .01, -.17])      # à l'ombre, le mur est éclairé par le ciel bleu
+
+        def clair(v):
+            v = v * g * ciel; m = v.mean(-1, keepdims=True); v = np.maximum(0, m + (v - m) * (1 + .35 * ombre)); return 1 - np.exp(-1.3 * v ** 1.05) if g > 1.3 else np.clip(v, 0, 1)
         vues[k] = clair(c); teintes.setdefault(bat, []).append(clair(uni))
     # couleur d'un immeuble : celle de son mur le mieux éclairé, si elle est crédible
     teintes = {b: t for b, v in teintes.items() if (t := max(v, key=lambda u: u.mean())).mean() > .42}
@@ -175,10 +180,10 @@ def planche(a):
 if __name__ == "__main__":
     CACHE.mkdir(parents=True, exist_ok=True)
     for p in CFG["photos"]:
-        if "maquette" not in p: continue
+        if "maquette" not in p or sys.argv[3:] not in ([], [p["id"]]): continue
         l, total = murs(p); fs = feuilles(p); sortie = str(DOSSIER / "photos" / p["id"]); print(len(l), "tuiles", sum(map(len, l.values())), "murs", len(fs), "morceaux", flush=True)
-        choix = [int(c) for c in sys.argv[3:]] or list(l); r = {}
+        r = {}
         with ProcessPoolExecutor(4) as ex:
-            for cle, t in ex.map(planche, [(c, l[c], fs, p["decalage"], sortie) for c in sorted(choix, key=lambda c: -len(l[c]))]):
+            for cle, t in ex.map(planche, [(c, l[c], fs, p["decalage"], sortie) for c in sorted(l, key=lambda c: -len(l[c]))]):
                 if t: r[cle] = t; print(cle, t["h"], len(t["murs"]) // 5, "/", len(l[cle]), flush=True)
-        if len(sys.argv) < 4: pathlib.Path(f"{sortie}-facades.json").write_text(json.dumps({"contours": total, "largeur": LARGEUR, "tuiles": r}, separators=(",", ":"), default=int))
+        pathlib.Path(f"{sortie}-facades.json").write_text(json.dumps({"contours": total, "largeur": LARGEUR, "tuiles": r}, separators=(",", ":"), default=int))
