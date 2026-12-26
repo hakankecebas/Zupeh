@@ -12,7 +12,7 @@ import pyarrow as pa, pyarrow.parquet as pq
 
 BUCKET = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com"
 THEMES = [("buildings", "building"), ("buildings", "building_part"), ("transportation", "segment"),
-          ("base", "water"), ("base", "land_use"), ("base", "land"), ("base", "infrastructure"), ("places", "place")]
+          ("base", "water"), ("base", "land_use"), ("base", "land"), ("base", "infrastructure"), ("places", "place"), ("addresses", "address"), ("divisions", "division"), ("divisions", "division_area")]
 session = requests.Session()
 session.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=48, max_retries=4))
 

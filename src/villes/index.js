@@ -13,6 +13,8 @@ export async function configurer(v, D) {
 }
 export const adresseDonnees = v => url(`./${v.id}/ville.bin`).href;
 
+export const adresseRecherche = v => url(`./${v.id}/adresses.json`).href;
+
 // Conversion longitude/latitude vers le repère du jeu (même formule que tools/preparer.py).
 export function projeter([lon, lat], [lon0, lat0]) {
   const r = Math.PI / 180, s = Math.sin(lat0 * r), w = 1 - .00669438 * s * s;

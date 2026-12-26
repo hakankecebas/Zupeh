@@ -17,12 +17,12 @@ Aucune étape de construction : les fichiers du dépôt sont ceux du site.
 | Regarder | glisser à droite | souris |
 | Sauter | bouton flèche | Espace |
 | Pouvoir principal | grand bouton | clic gauche ou Maj |
-| Autres pouvoirs | petits boutons | clic droit ou E, F, R |
-| Carte et points | toucher la mini-carte | M |
+| Autres pouvoirs | petits boutons | clic droit ou E, F, R, C |
+| Carte, adresses et points | toucher la mini-carte | M |
 
 ## Héros
 
-- **Mefstique**, l'homme moustique : il vole, pique des drones, boit leur énergie, s'accroche aux murs et aux plafonds, se change en essaim et voit les drones à travers les murs.
+- **Mefstique**, l'homme moustique : il vole, passe le mur du son, pique des drones, boit leur énergie, s'accroche aux murs et aux plafonds, se change en essaim et voit les drones à travers les murs.
 - **Canut** et **Mistral** : héros provisoires, qui montrent d'autres pouvoirs.
 
 ## Organisation
@@ -55,6 +55,7 @@ pip install numpy scipy shapely pyarrow pillow mapbox_earcut requests
 npm install --no-save straight-skeleton
 python3 tools/telecharger.py donnees/<id> <ouest> <sud> <est> <nord>
 python3 tools/preparer.py donnees/<id> src/villes/<id>
+python3 tools/adresses.py donnees/<id> src/villes/<id>
 ```
 
 3. L'ajouter à `src/villes/index.js`. Une seule ville est chargée à la fois.
@@ -68,6 +69,7 @@ python3 tools/preparer.py donnees/<id> src/villes/<id>
 ## Sources
 
 - Bâtiments, rues, eau, arbres : © contributeurs OpenStreetMap (ODbL), via Overture Maps.
+- Adresses : Base Adresse Nationale (Licence Ouverte 2.0), via Overture Maps.
 - Hauteur des bâtiments et relief : IGN, BD TOPO et RGE ALTI (Licence Ouverte 2.0).
 - Relief de secours, si l'IGN ne répond pas : Terrain Tiles (AWS Open Data).
 - Rendu 3D : [three.js](https://threejs.org) (MIT). Police Roboto (OFL).
