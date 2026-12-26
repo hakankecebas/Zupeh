@@ -83,6 +83,12 @@ export class Donnees {
     }
   }
 
+  // Hauteurs remesurées sur place : [premier sommet du bâtiment, hauteur en 1/20 m, …]. À appeler avant de construire la ville.
+  corriger(hauteurs) {
+    const H = new Map(); for (let i = 0; i < hauteurs.length; i += 2) H.set(hauteurs[i], hauteurs[i + 1] / 20);
+    if (H.size) for (const b of this.bat) { const h = H.get(b.contour); if (h) { b.etages = Math.max(1, Math.round(b.etages * h / b.h)); b.h = h; } }
+  }
+
   dedans(x, z, marge = 0) {
     return x > this.x0 + marge && z > this.z0 + marge && x < this.x0 + this.largeur - marge && z < this.z0 + this.hauteur - marge;
   }

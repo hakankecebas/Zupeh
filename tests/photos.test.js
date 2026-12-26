@@ -27,3 +27,11 @@ test('les façades correspondent aux murs de ville.bin', async () => {
     }
   }
 });
+
+test('les hauteurs remesurées sont appliquées aux bons bâtiments', async () => {
+  const D = await Donnees.charger('ville.bin'), H = config.photos.flatMap(({ id }) => Object.values(JSON.parse(fs.readFileSync(new URL(`photos/${id}-facades.json`, lyon))).tuiles).flatMap(t => t.hauteurs));
+  const rang = new Map(D.bat.map((b, i) => [b.contour, i])), avant = D.bat.map(b => b.h);
+  D.corriger(H); assert.ok(H.length > 200);
+  for (let i = 0; i < H.length; i += 2) { const k = rang.get(H[i]), b = D.bat[k]; assert.ok(b, 'bâtiment inconnu'); assert.equal(b.h, H[i + 1] / 20); assert.ok(b.h > 2 && b.h < avant[k] * 2 && b.etages >= 1); }
+  assert.equal(D.bat.filter((b, i) => b.h !== avant[i]).length, H.length / 2);
+});
