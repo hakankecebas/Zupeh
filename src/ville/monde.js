@@ -23,7 +23,7 @@ export class Monde {
     m.groupe.add(eau(D, materiauEau()));
     m.collisions = new Collisions(D); m.collisions.lacs = D.lacs;
     m.monuments = ville.monuments?.(D) ?? [];   // [{x, z, construire(B)}]
-    m.trafic = new Trafic(m);
+    m.trafic = new Trafic(m); m.sommet(0, 0);
     return m;
   }
 
@@ -44,6 +44,29 @@ export class Monde {
     if (q) { t.marq = new THREE.Mesh(q, this.mMarq); t.marq.receiveShadow = true; t.marq.renderOrder = 1; t.groupe.add(t.marq); }
     this.groupe.add(t.groupe); this.tuiles.set(cle, t);
     return t;
+  }
+
+  // Altitude à dépasser pour ne rien toucher autour d'un point, même là où la ville n'est pas encore construite. Cases de 32 m.
+  sommet(x, z) {
+    const D = this.D, C = 32, L = D.largeur / C, H = D.hauteur / C;
+    if (!this.sommets) {
+      const S = this.sommets = new Float32Array(L * H), lever = (x0, z0, x1, z1, y) => { for (let j = Math.max(0, Math.floor((z0 - D.z0) / C)); j <= Math.min(H - 1, Math.floor((z1 - D.z0) / C)); j++) for (let i = Math.max(0, Math.floor((x0 - D.x0) / C)); i <= Math.min(L - 1, Math.floor((x1 - D.x0) / C)); i++) S[j * L + i] = Math.max(S[j * L + i], y); };
+      for (let j = 0; j < D.rh; j++) for (let i = 0; i < D.rw; i++) { const a = D.x0 + i * D.pas, b = D.z0 + j * D.pas; lever(a, b, a, b, Math.max(0, D.relief[j * D.rw + i]) + 18); }      // 18 m : la cime des arbres
+      const { x: X, z: Z } = D.contours, q = 1 / D.q;
+      for (const b of D.bat) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y = b.base + b.h; for (let k = b.contour; k < b.fin; k++) { x0 = Math.min(x0, X[k] * q); x1 = Math.max(x1, X[k] * q); z0 = Math.min(z0, Z[k] * q); z1 = Math.max(z1, Z[k] * q); } lever(x0, z0, x1, z1, y + (b.plat ? 2 : 9)); }
+      for (const m of this.monuments) { const B = new Batisseur(); m.construire(B, D); for (let k = 0; k < B.p.length; k += 3) lever(B.p[k], B.p[k + 2], B.p[k], B.p[k + 2], B.p[k + 1] + 2); }
+    }
+    const i = Math.min(L - 1, Math.max(0, Math.floor((x - D.x0) / C))), j = Math.min(H - 1, Math.max(0, Math.floor((z - D.z0) / C))); return this.sommets[j * L + i];
+  }
+
+  // L'endroit dégagé le plus proche, au sol, où faire apparaître le héros. La zone doit être chargée.
+  degage(x, z) {
+    const D = this.D, W = this.collisions;
+    for (let r = 0; r < 90; r += 1.5) for (let k = 0, n = Math.max(1, Math.round(r * 2.2)); k < n; k++) {
+      const a = k / n * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!D.dedans(px, pz, 12) || D.distance(px, pz, 3) > -1) continue; const y = D.sol(px, pz); if (Math.abs(W.appui(px, pz) - y) > .5) continue;
+      let libre = true; for (let i = 0; i < 8 && libre; i++) libre = !W.rayon({ x: px, y: y + 1, z: pz }, { x: Math.cos(i * .785), y: 0, z: Math.sin(i * .785) }, 1.1, false); if (libre) return { x: px, y, z: pz };
+    }
+    return { x, y: W.appui(x, z), z };
   }
 
   retirer(t) {

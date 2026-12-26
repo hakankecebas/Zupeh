@@ -1,7 +1,7 @@
 // Point d'entrée : charge la ville et le héros choisis, puis fait tourner la boucle.
 import * as THREE from 'three';
 import { HEROS } from './heros/index.js';
-import { VILLES, configurer, adresseDonnees, projeter } from './villes/index.js';
+import { VILLES, configurer, adresseDonnees, adresseRecherche, projeter } from './villes/index.js';
 import { Donnees } from './ville/donnees.js';
 import { Monde } from './ville/monde.js';
 import { Acteur } from './heros/acteur.js';
@@ -16,6 +16,7 @@ import { Interface } from './interface/interface.js';
 import { Lumignons } from './lumignons.js';
 import { Cibles } from './cibles.js';
 import { Reperes } from './reperes.js';
+import { Adresses } from './adresses.js';
 import { distance } from './interface/carte.js';
 
 const lire = (k, d) => { try { return localStorage.getItem('zupeh-' + k) ?? d; } catch { return d; } };
@@ -32,7 +33,7 @@ class Jeu {
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(62, 1, .12, 9000); this.entrees = new Entrees(this.zone); this.vue = new Vue(this, this.camera); this.fils = new Fils(this.scene);
     this.entrees.rappel = (n, bas) => { if (this.etat !== 'jeu') return; if (n === 'saut' && bas) this.acteur.sauter(); this.acteur.bouton(n, bas); };
     const taille = () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); r.setPixelRatio(this.pixels); r.setSize(innerWidth, innerHeight, false); }; this.taille = taille; addEventListener('resize', taille); taille();
-    addEventListener('keydown', e => { if (e.code === 'KeyP' && this.etat === 'jeu') this.pause(); else if (e.code === 'KeyM' && this.etat === 'jeu') this.carte(); else if (['KeyM', 'Escape'].includes(e.code)) this.ui.plan.z && this.ui.plan.fermer(); });
+    addEventListener('keydown', e => { if (e.code === 'KeyP' && this.etat === 'jeu') this.pause(); else if (e.code === 'KeyM' && this.etat === 'jeu') this.carte(); else if (e.code === 'Escape' || (e.code === 'KeyM' && e.target.tagName !== 'INPUT')) this.ui.plan.z && this.ui.plan.fermer(); });
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.etat === 'jeu' && !this.entrees.tactile) this.pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.etat === 'jeu') this.pause(); });
     this.reglages();
@@ -95,6 +96,13 @@ class Jeu {
   }
   quitter() { this.lumignons.montrer(false); this.reperes.montrer(false); this.ui.plan.m = null; this.etat = 'accueil'; this.acteur.controle?.rendre(); this.eteindre(); this.ui.accueil({ heros: HEROS, villes: VILLES, hero: this.heroId, ville: this.villeId, pret: true }); }
   async aller(l) { this.etat = 'pause'; this.entrees.actif = false; this.ui.message(`Direction ${l.nom}…`); await this.charger(l); this.placer({ x: l.x + 5, z: l.z + 5, a: this.vue.lacet }); this.reprendre(); }
+  // Vraies adresses de la ville, lues au premier besoin.
+  adresses() { const v = VILLES.find(x => x.id === this.villeId); return this.adr ??= fetch(adresseRecherche(v)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => new Adresses(d, this.lieux, v.nom)).catch(e => { this.adr = null; throw e; }); }
+  // Disparaît ici, réapparaît au pied du lieu voulu, tourné vers lui.
+  async teleporter({ titre, x, z }) {
+    this.etat = 'pause'; this.entrees.actif = false; this.eteindre(); this.acteur.controle?.rendre(); this.son.teleport(); this.ui.message(`Direction ${titre}…`); this.ui.eclat(); await this.charger({ x, z }); const p = this.monde.degage(x, z), a = Math.hypot(x - p.x, z - p.z) > .8 ? Math.atan2(x - p.x, z - p.z) : this.vue.lacet;
+    this.acteur.placer(p.x, p.y + .02, p.z, a); this.vue.lacet = a; this.vue.tangage = .14; this.vue.poser(this.acteur.p); this.ui.eclat(); this.reprendre(); this.fils.onde(this.acteur.p.clone().setY(p.y + .3), new THREE.Vector3(0, 1, 0), '#ff3038', 1.4);
+  }
   signaler(quoi) { if (quoi === 'vide' && performance.now() - (this.dernierVide ?? 0) > 6000) { this.dernierVide = performance.now(); this.ui.aide('Rien à portée. Rapproche-toi d’un bâtiment.', 2200); } }
 
   boucle() {
@@ -110,7 +118,8 @@ class Jeu {
       if (this.etat === 'accueil') { h.v.multiplyScalar(0); h.animer(t, dt); this.cameraAccueil(t); }
       if (this.etat === 'accueil') this.monde.trafic.actualiser(dt, h.p);
     }
-    this.monde.actualiser(h.p.x, h.p.z, 4); this.fils.actualiser(dt, this.camera.position); this.ciel.suivre(h.p); this.rendu.render(this.scene, this.camera);
+    const vif = Math.hypot(h.v.x, h.v.z) > 90 ? .6 : 0; this.monde.actualiser(h.p.x + h.v.x * vif, h.p.z + h.v.z * vif, vif ? 7 : 4);      // très vite : on construit devant lui
+    this.fils.actualiser(dt, this.camera.position); this.ciel.suivre(h.p); this.rendu.render(this.scene, this.camera);
   }
 
   cameraAccueil(t) {

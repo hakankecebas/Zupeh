@@ -3,6 +3,7 @@ import { VolInsecte } from '../pouvoirs/volinsecte.js';
 import { Piqure } from '../pouvoirs/piqure.js';
 import { Essaim } from '../pouvoirs/essaim.js';
 import { VisionSang } from '../pouvoirs/visionsang.js';
+import { Supersonique } from '../pouvoirs/supersonique.js';
 import { Accroche } from '../pouvoirs/accroche.js';
 
 const NOIR = { couleur: '#17131a', rug: .3, met: .55 }, ROUGE = { couleur: '#a80f1c', rug: .22, met: .75, lueur: .06 }, VIF = { couleur: '#ff2a35', rug: .3, lueur: 1.5 }, PEAU = { couleur: '#b98062', rug: .55 }, CHEVEUX = { couleur: '#1c1412', rug: .75 };
@@ -60,6 +61,7 @@ export default {
     { classe: Piqure, bouton: 'b', options: { enchaine: VolInsecte } },
     { classe: Essaim, bouton: 'c', options: { enchaine: VolInsecte } },
     { classe: VisionSang, bouton: 'd' },
+    { classe: Supersonique, bouton: 'e', options: { enchaine: VolInsecte } },
     { classe: Accroche, bouton: null },
   ],
   accessoires: {

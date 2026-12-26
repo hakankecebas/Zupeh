@@ -14,6 +14,8 @@ export class Son {
   souffle(k) { this.bruit(.5, 300, 1100, .35 * k); }
   impact(k) { this.bruit(.3, 240, 50, .3 + k * .8, 'lowpass'); }
   pas(k) { this.bruit(.07, 700, 260, .05 + k * .09, 'lowpass'); }
+  bang() { this.bruit(1.1, 180, 32, 1.6, 'lowpass'); this.bruit(.25, 1600, 300, .5); }
+  teleport() { this.bruit(.35, 300, 4200, .35); this.bruit(.5, 3200, 200, .25); }
   piqure() { this.bruit(.09, 2600, 700, .3); this.bruit(.35, 420, 1500, .3); }
   // Bourdonnement d'ailes, k de 0 à 1.
   bourdon(k) {

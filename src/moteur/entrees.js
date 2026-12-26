@@ -1,10 +1,11 @@
-// Clavier, souris, manette et tactile ramenés aux mêmes commandes : un axe, la vue, et cinq boutons.
-const TOUCHES = { Space: 'saut', ShiftLeft: 'a', ShiftRight: 'a', KeyE: 'b', KeyF: 'c', KeyR: 'd' };
+// Clavier, souris, manette et tactile ramenés aux mêmes commandes : un axe, la vue, et six boutons.
+const TOUCHES = { Space: 'saut', ShiftLeft: 'a', ShiftRight: 'a', KeyE: 'b', KeyF: 'c', KeyR: 'd', KeyC: 'e' };
+const BOUTONS = ['saut', 'a', 'b', 'c', 'd', 'e'];
 
 export class Entrees {
   constructor(zone) {
     this.zone = zone; this.axe = { x: 0, y: 0 }; this.vue = { x: 0, y: 0 }; this.actif = false; this.tactile = matchMedia('(pointer:coarse)').matches;
-    for (const b of ['saut', 'a', 'b', 'c', 'd']) this[b] = { bas: false };
+    for (const b of BOUTONS) this[b] = { bas: false };
     this.rappel = () => {}; this.touches = new Set(); this.stick = null; this.regard = null; this.sensibilite = 1;
     addEventListener('keydown', e => { if (!this.actif || e.repeat) return; this.touches.add(e.code); if (TOUCHES[e.code]) { this.bouton(TOUCHES[e.code], true); e.preventDefault(); } });
     addEventListener('keyup', e => { this.touches.delete(e.code); if (TOUCHES[e.code]) this.bouton(TOUCHES[e.code], false); });
@@ -17,7 +18,7 @@ export class Entrees {
     for (const n of ['touchend', 'touchcancel']) zone.addEventListener(n, e => this.fin(e));
   }
   bouton(n, bas) { if (this[n].bas === bas || (bas && !this.actif)) return; this[n].bas = bas; this.rappel(n, bas); }
-  relacher() { this.touches.clear(); for (const b of ['saut', 'a', 'b', 'c', 'd']) this.bouton(b, false); this.stick = this.regard = null; this.axe.x = this.axe.y = 0; this.surStick?.(null); }
+  relacher() { this.touches.clear(); for (const b of BOUTONS) this.bouton(b, false); this.stick = this.regard = null; this.axe.x = this.axe.y = 0; this.surStick?.(null); }
   debut(e) {
     if (!this.actif) return; e.preventDefault(); this.tactile = true;
     for (const t of e.changedTouches) {
@@ -44,7 +45,7 @@ export class Entrees {
     if (m) {
       const z = v => Math.abs(v) < .16 ? 0 : v; if (z(m.axes[0]) || z(m.axes[1])) { a.x = m.axes[0]; a.y = -m.axes[1]; }
       this.vue.x += z(m.axes[2]) * dt * 3; this.vue.y += z(m.axes[3]) * dt * 2.2;
-      this.manette ??= {}; for (const [i, n] of [[0, 'saut'], [7, 'a'], [6, 'b'], [2, 'c'], [3, 'd']]) { const b = !!m.buttons[i]?.pressed; if (b !== !!this.manette[n]) { this.manette[n] = b; this.bouton(n, b); } }
+      this.manette ??= {}; for (const [i, n] of [[0, 'saut'], [7, 'a'], [6, 'b'], [2, 'c'], [3, 'd'], [5, 'e']]) { const b = !!m.buttons[i]?.pressed; if (b !== !!this.manette[n]) { this.manette[n] = b; this.bouton(n, b); } }
     }
   }
 }

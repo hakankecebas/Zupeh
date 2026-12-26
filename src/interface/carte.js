@@ -21,7 +21,7 @@ export class Carte {
     x.putImageData(I, 0, 0);
     const f = this.f ?? document.createElement('canvas'); f.width = Math.round(D.largeur / M); f.height = Math.round(D.hauteur / M); const c = f.getContext('2d'), e = 1 / D.q / M; c.drawImage(p, 0, 0, f.width, f.height); p.width = 0;
     c.fillStyle = C.bati; c.beginPath(); const { x: X, z: Z } = D.contours, ox = D.x0 / M, oz = D.z0 / M;
-    for (const b of D.bat) { let k = b.contour; for (let a = 0; a < b.nbAnneaux; a++) { const n = D.t.anneaux[b.anneau + a]; for (let i = 0; i < n; i++, k++) i ? c.lineTo(X[k] * e - ox, Z[k] * e - oz) : c.moveTo(X[k] * e - ox, Z[k] * e - oz); c.closePath(); } }
+    let lot = 0; for (const b of D.bat) { if (++lot % 100 === 0) { c.fill(); c.beginPath(); } let k = b.contour; for (let a = 0; a < b.nbAnneaux; a++) { const n = D.t.anneaux[b.anneau + a]; for (let i = 0; i < n; i++, k++) i ? c.lineTo(X[k] * e - ox, Z[k] * e - oz) : c.moveTo(X[k] * e - ox, Z[k] * e - oz); c.closePath(); } }
     c.fill(); return this.f = f;
   }
 
@@ -44,6 +44,7 @@ export class Carte {
       if (!d || suivi) { c.font = `700 ${noms ? 13 : 9}px ${police}`; c.fillStyle = C.surMoi; c.fillText(p.n, X, Y + .5); }
       if (noms && this.choisi === p.n) { c.beginPath(); c.arc(X, Y, s + 5, 0, 7); c.lineWidth = 2; c.strokeStyle = C.moi; c.stroke(); }
     }
+    if (noms && this.trouve) { const [X, Y] = vers(this.trouve.x, this.trouve.z); c.beginPath(); c.moveTo(X, Y); c.arc(X, Y - 20, 11, Math.PI * .82, Math.PI * .18); c.closePath(); c.fillStyle = C.moi; c.fill(); c.lineWidth = 2; c.strokeStyle = C.halo; c.stroke(); c.beginPath(); c.arc(X, Y - 20, 4, 0, 7); c.fillStyle = C.surMoi; c.fill(); }
     // le héros : une pointe dans le sens où il regarde
     const H = J.acteur, [X, Y] = vers(H.p.x, H.p.z), an = J.vue.lacet - (tourne === null ? 0 : tourne), s = noms ? 11 : 8; c.save(); c.translate(X, Y); c.rotate(tourne === null ? Math.PI - an : -an); c.beginPath(); c.moveTo(0, -s); c.lineTo(s * .72, s * .8); c.lineTo(0, s * .4); c.lineTo(-s * .72, s * .8); c.closePath(); c.fillStyle = C.texte; c.fill(); c.lineWidth = 2; c.strokeStyle = C.halo; c.stroke(); c.restore();
     if (marge) { const nx = -Math.sin(-a), ny = -Math.cos(-a); ecrire('N', w / 2 + nx * (R - 2), h / 2 + ny * (R - 2), 11); }
@@ -58,10 +59,10 @@ export class Carte {
   // ---------- grande carte ----------
   ouvrir(zone, fermer) {
     const H = this.jeu.acteur, z = this.z = document.createElement('section'); z.className = 'carte'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Carte'); const { btn } = window.Lumen;
-    z.innerHTML = `<canvas></canvas><header><h2 class="title">Carte</h2><button class="lm-ibtn lm-ibtn--tonal" data-c="fermer" aria-label="Fermer" title="Fermer">${icone('croix')}</button></header><footer><p class="body-small" role="status"></p><div class="sh-row" data-act-point hidden>${btn('Suivre', 'filled', 'data-c="suivre"')}${btn('Supprimer', 'tonal', 'data-c="supprimer"')}</div></footer>`;
-    zone.append(z); this.vue = { x: H.p.x, z: H.p.z, ech: .32 }; this.choisi = null; const c = z.querySelector('canvas'), R = this.jeu.reperes, doigts = new Map(); let bouge = 0, ecart = 0;
+    z.innerHTML = `<canvas></canvas><header><input class="sh-field" type="search" placeholder="Chercher une adresse" aria-label="Chercher une adresse" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="lm-ibtn lm-ibtn--tonal" data-c="fermer" aria-label="Fermer" title="Fermer">${icone('croix')}</button><div class="resultats" aria-live="polite" hidden></div></header><footer><p class="body-small" role="status"></p>${btn('Se téléporter', 'filled', 'data-c="teleporter" hidden')}<div class="sh-row" data-act-point hidden>${btn('Suivre', 'tonal', 'data-c="suivre"')}${btn('Supprimer', 'text', 'data-c="supprimer"')}</div></footer>`;
+    zone.append(z); this.vue = { x: H.p.x, z: H.p.z, ech: .32 }; this.choisi = null; this.trouve = null; const c = z.querySelector('canvas'), R = this.jeu.reperes, doigts = new Map(); let bouge = 0, ecart = 0;
     const peindre = this.repeindre = () => { const [x, w, h, d] = this.toile(c); this.peindre(x, w, h, d, { ...this.vue, noms: true }); };
-    const texte = () => { const p = R.l.find(p => p.n === this.choisi); z.querySelector('p').textContent = p ? `Point ${p.n}, ${this.jeu.monde.quartier(p.x, p.z)}. À ${distance(Math.hypot(p.x - H.p.x, p.z - H.p.z))}.` : R.l.length ? 'Touche la carte pour poser un point, ou un point pour le choisir.' : 'Touche la carte pour poser un point.'; const b = z.querySelector('[data-act-point]'); b.hidden = !p; if (p) b.firstElementChild.textContent = R.suivi === p.n ? 'Ne plus suivre' : 'Suivre'; peindre(); };
+    const texte = () => { const p = R.l.find(p => p.n === this.choisi), t = this.trouve, a = d => `À ${distance(Math.hypot(d.x - H.p.x, d.z - H.p.z))}.`; z.querySelector('footer p').textContent = t ? `${t.voulu ? `Pas de ${t.voulu} dans cette rue. Le plus proche : ` : ''}${t.titre}, ${t.detail}. ${a(t)}` : p ? `Point ${p.n}, ${this.jeu.monde.quartier(p.x, p.z)}. ${a(p)}` : R.l.length ? 'Touche la carte pour poser un point, ou un point pour le choisir.' : 'Cherche une adresse ou touche la carte pour poser un point.'; const b = z.querySelector('[data-act-point]'); b.hidden = !p && !t; z.querySelector('[data-c=teleporter]').hidden = !p && !t; b.lastElementChild.hidden = !p; if (t) b.firstElementChild.textContent = 'Poser un point'; else if (p) b.firstElementChild.textContent = R.suivi === p.n ? 'Ne plus suivre' : 'Suivre'; peindre(); };
     const monde = e => { const r = c.getBoundingClientRect(); return { x: this.vue.x + (e.clientX - r.left - r.width / 2) / this.vue.ech, z: this.vue.z + (e.clientY - r.top - r.height / 2) / this.vue.ech }; };
     const borner = () => { const D = this.jeu.monde.D, v = this.vue; v.ech = Math.min(2.4, Math.max(.07, v.ech)); v.x = Math.min(D.x0 + D.largeur, Math.max(D.x0, v.x)); v.z = Math.min(D.z0 + D.hauteur, Math.max(D.z0, v.z)); peindre(); };
     const zoomer = (e, k) => { const a = monde(e); this.vue.ech = Math.min(2.4, Math.max(.07, this.vue.ech * k)); const b = monde(e); this.vue.x += a.x - b.x; this.vue.z += a.z - b.z; borner(); };
@@ -72,12 +73,21 @@ export class Carte {
       if (doigts.size === 2) { const [a, b] = [...doigts.values()], l = Math.hypot(a.x - b.x, a.y - b.y); if (ecart) zoomer({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }, l / ecart); ecart = l; } else borner();
     });
     c.addEventListener('pointerup', e => {
-      const p = doigts.get(e.pointerId); doigts.delete(e.pointerId); ecart = 0; if (!p || bouge >= 8 || doigts.size) return; const m = monde(e), proche = R.l.map(q => [Math.hypot(q.x - m.x, q.z - m.z) * this.vue.ech, q]).sort((a, b) => a[0] - b[0])[0];
-      if (proche && proche[0] < 26) this.choisi = proche[1].n; else { const n = R.ajouter(m.x, m.z); if (n) this.choisi = n; else return void (z.querySelector('p').textContent = `Pas plus de ${R.max} points. Supprimes-en un d’abord.`); } texte();
+      const p = doigts.get(e.pointerId); doigts.delete(e.pointerId); ecart = 0; if (!p || bouge >= 8 || doigts.size) return; this.trouve = null; montrer([]); champ.blur(); const m = monde(e), proche = R.l.map(q => [Math.hypot(q.x - m.x, q.z - m.z) * this.vue.ech, q]).sort((a, b) => a[0] - b[0])[0];
+      if (proche && proche[0] < 26) this.choisi = proche[1].n; else { const n = R.ajouter(m.x, m.z); if (n) this.choisi = n; else return void (z.querySelector('footer p').textContent = `Pas plus de ${R.max} points. Supprimes-en un d’abord.`); } texte();
     });
     c.addEventListener('pointercancel', e => { doigts.delete(e.pointerId); ecart = 0; }); c.addEventListener('wheel', e => { e.preventDefault(); zoomer(e, Math.exp(-e.deltaY * .0015)); }, { passive: false });
     this.fermer = () => { if (!this.z) return; removeEventListener('resize', peindre); this.z.remove(); this.z = null; this.taille = null; fermer(); };
-    z.addEventListener('click', e => { const a = e.target.closest('[data-c]')?.dataset.c; if (a === 'fermer') this.fermer(); else if (a === 'suivre') { const oui = R.suivi !== this.choisi; R.suivre(oui ? this.choisi : null); if (oui) this.fermer(); else texte(); } else if (a === 'supprimer') { R.supprimer(this.choisi); this.choisi = null; texte(); } });
+    z.addEventListener('click', e => { const a = e.target.closest('[data-c]')?.dataset.c; if (a === 'fermer') this.fermer(); else if (a === 'teleporter') { const but = this.trouve ?? (p => ({ titre: `Point ${p.n}`, x: p.x, z: p.z }))(R.l.find(p => p.n === this.choisi)); this.fermer(); this.jeu.teleporter(but); }
+      else if (a === 'suivre' && this.trouve) { const n = R.ajouter(this.trouve.x, this.trouve.z); if (!n) return void (z.querySelector('footer p').textContent = `Pas plus de ${R.max} points. Supprimes-en un d’abord.`); this.trouve = null; this.choisi = n; texte(); }
+      else if (a === 'suivre') { const oui = R.suivi !== this.choisi; R.suivre(oui ? this.choisi : null); if (oui) this.fermer(); else texte(); } else if (a === 'supprimer') { R.supprimer(this.choisi); this.choisi = null; texte(); } });
+    // recherche d'adresse
+    const champ = z.querySelector('input'), liste = z.querySelector('.resultats'); let L = [];
+    const montrer = (l, vide = '') => { L = l; liste.hidden = !l.length && !vide; liste.replaceChildren(...l.map((r, i) => { const b = document.createElement('button'), t = document.createElement('b'), d = document.createElement('span'); b.dataset.r = i; t.className = 'label-large'; t.textContent = r.titre; d.className = 'body-small sh-soft'; d.textContent = r.voulu ? `${r.detail}, au plus près du ${r.voulu}` : r.detail; b.append(t, d); return b; })); if (vide) { const p = document.createElement('p'); p.className = 'body-small sh-soft'; p.textContent = vide; liste.append(p); } };
+    const choisir = r => { this.trouve = r; this.choisi = null; champ.value = r.titre; champ.blur(); montrer([]); this.vue = { x: r.x, z: r.z, ech: 1.1 }; texte(); };
+    const chercher = async () => { const t = champ.value.trim(); if (t.length < 2) return montrer([]); let A; try { A = await this.jeu.adresses(); } catch { return montrer([], 'Les adresses n’ont pas pu être chargées. Vérifie ta connexion.'); } if (champ.value.trim() !== t || !this.z) return; const l = A.chercher(t); montrer(l, l.length ? '' : 'Aucune adresse trouvée dans la zone du jeu.'); };
+    champ.addEventListener('focus', () => this.jeu.adresses().catch(() => {})); champ.addEventListener('input', chercher); champ.addEventListener('keydown', e => { if (e.key === 'Enter') chercher().then(() => L[0] && choisir(L[0])); });
+    liste.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) choisir(L[b.dataset.r]); });
     addEventListener('resize', peindre); texte(); z.querySelector('[data-c=fermer]').focus({ preventScroll: true });
   }
 }
