@@ -1,6 +1,4 @@
-// Pour ajouter un héros : créer son fichier dans ce dossier, puis l'ajouter à cette liste.
+// Pour ajouter un héros : créer son fichier dans ce dossier, puis l'ajouter à cette liste. À partir de deux, l'accueil propose le choix.
 import mefstique from './mefstique.js';
-import canut from './canut.js';
-import mistral from './mistral.js';
 
-export const HEROS = [mefstique, canut, mistral];
+export const HEROS = [mefstique];

@@ -24,7 +24,8 @@ Aucune étape de construction : les fichiers du dépôt sont ceux du site.
 ## Héros
 
 - **Mefstique**, l'homme moustique : il vole, passe le mur du son, pique des drones et des présidents de club, boit leur énergie, s'accroche aux murs et aux plafonds, se change en essaim et voit les drones à travers les murs.
-- **Canut** et **Mistral** : héros provisoires, qui montrent d'autres pouvoirs.
+
+Le jeu n'a qu'un héros pour l'instant. Trois pouvoirs restent prêts pour un prochain : balancier, traction et rafale.
 
 ## Organisation
 
@@ -42,7 +43,7 @@ Aucune étape de construction : les fichiers du dépôt sont ceux du site.
 
 ### Ajouter un héros
 
-1. Copier `src/heros/canut.js`, changer `id`, `nom`, `morphologie`, `costume` et `pouvoirs`. Pour des ailes, des piques ou des lunettes, voir `accessoires` dans `src/heros/mefstique.js`.
+1. Copier `src/heros/mefstique.js`, changer `id`, `nom`, `morphologie`, `costume`, `pouvoirs` et `accessoires` (ailes, piques, lunettes).
 2. L'ajouter à la liste de `src/heros/index.js`.
 
 Un nouveau pouvoir est une classe qui étend `src/pouvoirs/base.js` : le fichier explique les méthodes à remplir.

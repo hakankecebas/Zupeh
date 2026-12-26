@@ -9,12 +9,12 @@ export class Interface {
 
   // ---------- accueil ----------
   accueil({ heros, villes, hero, ville, pret }) {
-    this.z.className = '';
+    this.z.className = ''; const seul = heros.length === 1;      // un seul héros : une carte pleine largeur, avec son texte
     this.z.innerHTML = `<section class="menu" aria-label="Accueil">
       <header><h1 class="headline">Zupeh</h1><button class="lm-ibtn" data-act="reglages" aria-label="Réglages" title="Réglages">${window.Lumen.icon('settings')}</button></header>
       <h2 class="label-large sh-soft">Ton héros</h2>
-      <div class="liste liste--heros" data-liste="hero">${heros.map(h => this.carte(h.id, h.nom, '', h.id === hero, `<span class="pastilles">${h.costume.couleurs.map(c => `<i style="background:${c}"></i>`).join('')}</span>`)).join('')}</div>
-      <p class="body-small sh-soft" data-texte>${heros.find(h => h.id === hero).texte}</p>
+      <div class="liste${seul ? '' : ' liste--heros'}" data-liste="hero">${heros.map(h => this.carte(h.id, h.nom, seul ? h.texte : '', h.id === hero, `<span class="pastilles">${h.costume.couleurs.map(c => `<i style="background:${c}"></i>`).join('')}</span>`)).join('')}</div>
+      <p class="body-small sh-soft" data-texte${seul ? ' hidden' : ''}>${heros.find(h => h.id === hero).texte}</p>
       <h2 class="label-large sh-soft">Ta ville</h2>
       <div class="liste" data-liste="ville">${villes.map(v => this.carte(v.id, v.nom, v.texte, v.id === ville, '<span hidden></span>')).join('')}</div>
       <div data-zone="bas">${pret ? btn('Jouer', 'filled', 'data-act="jouer" style="width:100%"') : this.jauge()}</div>
