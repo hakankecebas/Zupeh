@@ -20,7 +20,7 @@ export class Acteur {
     if (this.tissu) { this.jeu.scene.remove(this.tissu.maille); this.tissu.maille.geometry.dispose(); }
   }
 
-  placer(x, y, z, angle = 0) { this.controle?.rendre(); this.p.set(x, y, z); this.v.set(0, 0, 0); this.angle = angle; this.precedent = null; this.majCorps(); this.tissu?.recaler(); }
+  placer(x, y, z, angle = 0) { this.controle?.rendre(); this.ancre = null; this.p.set(x, y, z); this.v.set(0, 0, 0); this.angle = angle; this.precedent = null; this.majCorps(); this.tissu?.recaler(); }
   bouger(dt) { this.jeu.monde.collisions.avancer(this, dt); }
   cap() { return this.envie.lengthSq() > .04 ? Math.atan2(this.envie.x, this.envie.z) : Math.hypot(this.v.x, this.v.z) > 5 ? Math.atan2(this.v.x, this.v.z) : this.jeu.vue.cap(); }
   contreMur() { return this.mur && this.envie.x * -this.mur.x + this.envie.z * -this.mur.z > .45; }
@@ -36,7 +36,7 @@ export class Acteur {
     const e = this.jeu.entrees, a = this.jeu.vue.cap(), f = Math.min(1, Math.hypot(e.axe.x, e.axe.y));
     this.envie.set(Math.sin(a) * e.axe.y - Math.cos(a) * e.axe.x, 0, Math.cos(a) * e.axe.y + Math.sin(a) * e.axe.x); if (f > 1) this.envie.normalize();
     for (const p of this.pouvoirs) p.veille(dt);
-    if (this.controle) { this.air = .2; return this.controle.piloter(dt); }
+    if (this.controle) { this.air = .2; this.ancre = null; return this.controle.piloter(dt); }
 
     const v = this.v, M = this.m, vmax = this.eau ? 3.5 : f < .55 ? M.marche * f / .5 : M.marche + (M.course - M.marche) * (f - .55) / .45;
     if (this.sol) {
@@ -51,7 +51,11 @@ export class Acteur {
       if (this.saute > 0 && e.saut.bas) { v.y += 30 * dt; this.saute -= dt; } else this.saute = 0;
       v.y = Math.max(-58, v.y - this.gravite * dt); if (vh > 2) this.angleVers(v.x, v.z, dt * 6);
     }
-    const chute = v.y; this.bouger(dt);
+    // À l'arrêt, il tient sur place, même sur un toit en pente. Une poussée (voiture) le déplace quand même.
+    const fixe = this.sol && !this.eau && f <= .05 && Math.hypot(v.x, v.z) < 1.2, ancre = fixe ? (this.ancre ??= this.p.clone()) : (this.ancre = null); if (fixe) v.x = v.z = 0;
+    const chute = v.y, vx = v.x, vz = v.z; this.bouger(dt); if (chute > 2) this.sol = null;      // il décolle
+    if (this.sol && !this.mur) { v.x = vx; v.z = vz; }      // une pente ne donne pas d'élan : sans ça, on file vers la gouttière
+    if (ancre) { if (this.sol && this.p.distanceTo(ancre) < .06) { this.p.copy(ancre); v.set(0, 0, 0); } else this.ancre = null; }
     if (this.sol) {
       if (this.air > .3 && chute < -9) { this.reception = Math.min(.55, .12 - chute * .009); this.jeu.son.impact(Math.min(1, -chute / 40)); this.jeu.vue.secouer(Math.min(1, -chute / 45)); }
       this.air = 0; this.saute = 0;

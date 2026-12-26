@@ -113,7 +113,7 @@ export class Collisions {
     p.x += nx * e; p.y += ny * e; p.z += nz * e;
     const vn = v.x * nx + v.y * ny + v.z * nz;
     if (vn < 0) { v.x -= vn * nx; v.y -= vn * ny; v.z -= vn * nz; corps.choc = Math.max(corps.choc ?? 0, -vn); }
-    if (ny > .6) { if (!corps.sol || ny > corps.sol.y) corps.sol = { x: nx, y: ny, z: nz }; }
+    if (ny > .5) { if (!corps.sol || ny > corps.sol.y) corps.sol = { x: nx, y: ny, z: nz }; }
     else if (Math.abs(ny) < .35) corps.mur = { x: nx, y: 0, z: nz };
   }
 
