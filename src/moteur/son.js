@@ -9,6 +9,19 @@ export class Son {
   }
   regler(v) { this.volume = v; if (this.s) this.s.gain.value = v; }
   vent(v) { if (!this.a) return; const t = this.a.currentTime, k = Math.min(1, v / 45); this.g.gain.setTargetAtTime(k * k * .5 + .012, t, .15); this.f.frequency.setTargetAtTime(220 + k * 900, t, .2); }
+  calmer() { this.vent(0); this.bourdon(0); this.rumeur(0); }
+  // rumeur de la rue : un grondement sourd et continu, de 0 à 1
+  rumeur(k) {
+    if (!this.a) return; const a = this.a;
+    if (!this.rue) { const v = a.createBufferSource(), f = a.createBiquadFilter(), g = this.rue = a.createGain(); v.buffer = this.b; v.loop = true; v.playbackRate.value = .6; f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = 0; v.connect(f).connect(g).connect(this.s); v.start(); }
+    this.rue.gain.setTargetAtTime(k * .09, a.currentTime, .6);
+  }
+  // note courte et glissée : f0 vers f1 en d secondes, après r secondes
+  note(f0, f1, d, vol, r = 0, type = 'sine') { if (!this.a) return; const a = this.a, t = a.currentTime + r, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.02, d / 3)); g.gain.setValueAtTime(vol, t + d * .6); g.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(g).connect(this.s); o.start(t); o.stop(t + d + .02); }
+  oiseau(k = 1) { const f = 2600 + Math.random() * 1400, n = 2 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) this.note(f * (1 + Math.random() * .2), f * (1.15 + Math.random() * .3), .07 + Math.random() * .05, .035 * k, i * .13); }
+  envol() { for (let i = 0; i < 9; i++) setTimeout(() => this.bruit(.05, 1500, 600, .13 * (1 - i / 10)), i * 55 + Math.random() * 25); }
+  klaxon(k = 1) { for (const r of [0, .22]) for (const f of [415, 523]) this.note(f * k, f * k, r ? .32 : .14, .05, r, 'square'); }
+  miaule() { this.note(620, 980, .16, .06, 0, 'triangle'); this.note(980, 520, .34, .06, .15, 'triangle'); }
   bruit(dur, freq, fin, vol, type = 'bandpass') { if (!this.a) return; const a = this.a, t = a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = this.b; f.type = type; f.Q.value = 1.2; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(fin, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(g).connect(this.s); s.start(t, Math.random()); s.stop(t + dur); }
   fil(k) { this.bruit(.16, 1400 * k, 5200 * k, .32); }
   souffle(k) { this.bruit(.5, 300, 1100, .35 * k); }

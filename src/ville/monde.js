@@ -24,7 +24,7 @@ export class Monde {
     const carte = new THREE.DataTexture(D.carteSol, D.sw, D.sh, THREE.RGBAFormat);
     carte.minFilter = THREE.LinearMipmapLinearFilter; carte.magFilter = THREE.LinearFilter; carte.generateMipmaps = true; carte.needsUpdate = true;
     m.mSol = materiauSol(carte, D, ville.config.solRouge); m.mMarq = materiauMarquage();
-    m.ouvrages = ouvrages(D); m.limites = { taches: new Map(), panneaux: new Map() }; m.marquages = new Marquages(D); m.decor = new Decor(D, feuillage(), qualite);
+    m.ouvrages = ouvrages(D); m.limites = { taches: new Map(), panneaux: new Map() }; m.marquages = new Marquages(D); m.decor = new Decor(D, feuillage(), qualite); m.groupe.add(...m.decor.cercles.map(c => c.m));
     m.groupe.add(eau(D, materiauEau()));
     m.collisions = new Collisions(D); m.collisions.lacs = D.lacs;
     m.monuments = ville.monuments?.(D) ?? [];   // [{x, z, construire(B)}]
@@ -117,6 +117,7 @@ export class Monde {
     }
     for (let k = this.file.length - 1; k >= 0 && performance.now() - debut < budget; k--) { const [, i, j] = this.file[k]; if (this.releves.pret(i, j)) { this.file.splice(k, 1); this.creerTuile(i, j); } }      // du plus proche au plus loin, dès que le relevé est là
     let reste = this.file.length + (this.photos.actualiser(x, z) ? 1 : 0);
+    this.decor.stationner(x, z); this.decor.mHalo.visible = commun.uNuit.value > 0;
     for (const t of this.tuiles.values()) {
       const d = ici(t.cx, t.cz), n = d < this.q.decorPres ? 2 : d < this.q.decorLoin ? 1 : 0;
       if (t.marq) t.marq.visible = d < 420;
