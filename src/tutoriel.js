@@ -8,6 +8,7 @@ export class Tutoriel {
       { si: vole, texte: () => tactile() ? 'Garde la flèche pour monter. La flèche du bas te pose.' : 'Garde Espace pour monter. X te pose.', fini: () => this.t > 5 },
       { si: pique, texte: () => `Tourne-toi vers un drone. Quand la cible s’affiche, ${tactile() ? 'touche le dard' : 'clique'}.`, fini: () => jeu.progres.valeur('piqures') > this.piqures },
       { si: () => h().fiche.civil, texte: () => `${tactile() ? 'Touche le bonhomme, sous la carte' : 'Appuie sur T'} : tu enlèves ton costume.`, fini: () => h().civil || this.t > 14 },
+      { si: pique, texte: () => 'Des bandes rôdent, en orange sur la carte. Pique-les pour monter de niveau.', fini: () => this.t > 8 },
       { si: () => jeu.combat.l.length, texte: () => 'Des boss t’attendent en ville : cherche les lumières rouges, ou ouvre Pause puis Boss.', fini: () => this.t > 8 },
     ];
   }

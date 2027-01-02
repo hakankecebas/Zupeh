@@ -21,6 +21,8 @@ export const SKINS = [
   { id: 'soie', nom: 'Soie des canuts', texte: 'Brodé main, au fil d’or.', defi: { compteur: 'boss-tisseuse', seuil: 1, texte: 'Bats la Tisseuse.' }, options: { piques: .7, foulard: '#8e1230' },
     palette: { cuir: '#e6dcc6', plaque: '#f3ead6', filet: '#c8922a', vif: '#ffc64a', corne: '#c8922a', lunettes: '#7a1024', veine: '#d8a84a', voile: '#efe2c4', rug: '.45', met: '.15', lueur: '.08' },
     motif: `vec2 br = vec2(p.x + p.z * .6, p.y) * 9.; br.x += .5 * mod(floor(br.y), 2.); vec2 bf = fract(br) - .5; float ba = atan(bf.y, bf.x), bd = length(bf), da = zone((.3 + .1 * cos(ba * 6.)) * .9 - bd) - zone((.18 + .07 * cos(ba * 6.)) - bd) + 0.; da = clamp(da, 0., 1.) * step(p.y, 1.5); c = mix(c, teinte(200., 146., 42.), da * .9); met = mix(met, .85, da); rug = mix(rug, .28, da); relief += da * .0008;` },
+  { id: 'ombre', nom: 'Ombre', texte: 'On ne voit que ses yeux.', defi: { compteur: 'niveau', seuil: 10, texte: 'Atteins le niveau 10.' }, options: { piques: 1.15 },
+    palette: { cuir: '#0b0b0e', plaque: '#15151a', filet: '#3a3c46', vif: '#f4f6ff', lunettes: '#f4f6ff', veine: '#8d93a8', voile: '#0c0c12', rug: '.6', met: '.1', lueur: '.5' } },
   { id: 'royal', nom: 'Sang royal', texte: 'Le roi des moustiques.', defi: { compteur: 'victoires', seuil: 6, texte: 'Gagne 6 combats de boss.' }, options: { piques: 1.3, couronne: '#f0b93a' },
     palette: { cuir: '#4a0712', plaque: '#8e0c1e', filet: '#f0b93a', vif: '#ffd45e', corne: '#f0b93a', lunettes: '#d89a10', veine: '#ffc64a', voile: '#7a0a1c', rug: '.2', met: '.75', lueur: '.2' } },
 ];

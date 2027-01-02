@@ -18,7 +18,7 @@ export class Boss {
   // Il retourne à son repaire et récupère.
   calmer() { this.fin?.(); this.vie = this.vieMax; this.p.copy(this.nid); this.v.set(0, 0, 0); this.passer('attend'); this.n = 0; }
   touche(d) {
-    if (this.etat === 'attend') this.combat.entrer(this.combat.proche); if (this.etat === 'ko') return; const ouvert = this.etat === 'ouvert', perte = ouvert ? 3 : 1; this.vie -= perte; this.choc2 = .25; this.cible.etat = 'touche'; this.cible.reste = .4;
+    if (this.etat === 'attend') this.combat.entrer(this.combat.proche); if (this.etat === 'ko') return; const ouvert = this.etat === 'ouvert', perte = (ouvert ? 3 : 1) * this.jeu.acteur.bonus.dard; this.vie -= perte; this.choc2 = .25; this.cible.etat = 'touche'; this.cible.reste = .4;
     this.jeu.eclats.jaillir(this.cible.p, { nb: ouvert ? 26 : 10, couleur: this.constructor.sang ?? '#ff3038', force: ouvert ? 10 : 6, taille: ouvert ? .16 : .1 });
     if (this.vie <= 0) { this.vie = 0; this.fin?.(); this.cible.etat = 'libre'; this.passer('ko'); this.jeu.son.rugir(.6); this.combat.gagner(); } else if (!this.fureur && this.enrage) { this.fureur = true; this.jeu.ui.aide(`${this.constructor.nom} se met en colère. Ses attaques accélèrent.`, 3200); this.jeu.son.rugir(1.2); }
   }

@@ -104,6 +104,12 @@ body:has(.sh-toast) .aide{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.coup{opacity:.25}}
 .actions.civil button:not([data-b=saut]){display:none}
 
+/* Expérience */
+.jauges [data-xp] i{background:var(--light-yellow)}
+.points{position:absolute;padding:var(--space-1) var(--space-2);border-radius:var(--radius-md);background:var(--surface-container);color:var(--on-surface);white-space:nowrap;animation:points 1s ease-out forwards}
+@keyframes points{from{transform:translate(-50%,0)}70%{opacity:1}to{transform:translate(-50%,-48px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.points{animation:none;transform:translate(-50%,0)}}
+
 /* Pause sur deux colonnes, liste des boss */
 .lm-dialog:has([data-pause]){display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
 .lm-dialog:has([data-pause])>h2,.lm-dialog:has([data-pause])>[data-pause],.lm-dialog:has([data-pause])>.lm-btn--filled{grid-column:1/-1}
@@ -111,3 +117,6 @@ body:has(.sh-toast) .aide{visibility:hidden}
 .lm-dialog .choix{background:var(--surface-container-highest)}
 .lm-dialog .choix>span:nth-child(1){flex:1;display:grid;gap:2px}
 @media(orientation:landscape) and (max-height:600px){.aide,body:has(.mini) .sh-toast{top:calc(var(--space-3) + env(safe-area-inset-top));max-width:44vw}}
+
+/* En paysage, la carte se range à côté de la pause pour laisser la place aux boutons */
+@media(orientation:landscape) and (max-height:600px){.haut>div:last-child{display:flex;flex-direction:row-reverse;align-items:flex-start}.mini{width:88px;height:88px}}

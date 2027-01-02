@@ -40,9 +40,10 @@ export class Acteur {
   }
   // q : part de vie perdue ; d : direction du coup. continu : dégâts répétés (gaz), sans recul.
   blesser(q, d, continu = false) {
-    if (this.touche > 0 && !continu || this.vie <= 0) return; q *= 1.35; this.vie = Math.max(0, this.vie - q); this.calme = 0; if (!continu) this.touche = .7; this.jeu.blesse(q, continu);
+    if (this.touche > 0 && !continu || this.vie <= 0) return; q *= 1.35 / this.bonus.vie; this.vie = Math.max(0, this.vie - q); this.calme = 0; if (!continu) this.touche = .7; this.jeu.blesse(q, continu);
     if (d && !continu) { const l = Math.hypot(d.x, d.y, d.z) || 1; this.v.x += d.x / l * 13; this.v.z += d.z / l * 13; this.v.y = Math.max(this.v.y, 5); this.sol = null; }
   }
+  get bonus() { return this.jeu.bonus; }      // selon le niveau du joueur
   soigner(q) { this.vie = Math.min(1, this.vie + q); }
 
   placer(x, y, z, angle = 0) { this.controle?.rendre(); this.ancre = null; this.p.set(x, y, z); this.v.set(0, 0, 0); this.angle = angle; this.precedent = null; this.majCorps(); this.tissu?.recaler(); }
@@ -57,7 +58,7 @@ export class Acteur {
   bouton(nom, etat) { if (!this.civil || !etat) for (const p of this.pouvoirs) if (p.bouton === nom) etat ? p.debut() : p.fin(); }
 
   // Énergie, de 0 à 1, pour les héros qui en ont une. Elle remonte seule jusqu'à un petit fond.
-  gagner(q) { if (this.energie !== null) this.energie = Math.min(1, this.energie + q); }
+  gagner(q) { if (this.energie !== null) this.energie = Math.min(1, this.energie + q * this.bonus.energie); }
   depenser(q) { if (this.energie !== null) this.energie = Math.max(0, this.energie - q); }
 
   // Un pas de physique (1/120 s).
