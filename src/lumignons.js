@@ -18,7 +18,7 @@ export class Lumignons {
       if (this.pris.has(l.nom)) continue; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < dm) { dm = d; mieux = l; }
       if (d < 110 && !l.pose && this.jeu.monde.collisions.grilles.has(this.jeu.monde.collisions.cle(l.x, l.z))) { l.g.position.y = this.jeu.monde.collisions.appui(l.x, l.z); l.pose = true; }
       l.g.children[0].position.y = Math.sin(t * 2) * .12; l.g.children[0].rotation.y = t;
-      if (d < 3 && Math.abs(l.g.position.y - p.y) < 4) { this.pris.add(l.nom); l.g.visible = false; try { localStorage.setItem(this.cle, JSON.stringify([...this.pris])); } catch { /* stockage indisponible */ } this.jeu.son.lumignon(); this.jeu.ui.message(this.pris.size === this.l.length ? 'Toute la ville brille !' : `${l.nom} : lumignon allumé. ${this.texte()}`); }
+      if (d < 3 && Math.abs(l.g.position.y - p.y) < 4) { this.pris.add(l.nom); l.g.visible = false; try { localStorage.setItem(this.cle, JSON.stringify([...this.pris])); } catch { /* stockage indisponible */ } this.jeu.son.lumignon(); this.jeu.noter('lumignons', this.pris.size); this.jeu.ui.message(this.pris.size === this.l.length ? 'Toute la ville brille !' : `${l.nom} : lumignon allumé. ${this.texte()}`); this.jeu.gagnerXp(25, l.g.position); }
     }
     return mieux && { nom: mieux.nom, x: mieux.x, z: mieux.z, d: dm };
   }

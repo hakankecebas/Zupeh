@@ -19,6 +19,7 @@ Aucune étape de construction : les fichiers du dépôt sont ceux du site.
 | Descendre et se poser | flèche vers le bas | X |
 | Pouvoir principal | grand bouton | clic gauche ou Maj |
 | Autres pouvoirs | petits boutons | clic droit ou E, F, R |
+| Mode normal ou costume | bonhomme sous la carte | T |
 | Carte, adresses et points | toucher la mini-carte | M |
 
 Le site en ligne se met à jour tout seul à chaque envoi sur `main` : https://hakankecebas.github.io/Zupeh/
@@ -27,7 +28,31 @@ Le site en ligne se met à jour tout seul à chaque envoi sur `main` : https://h
 
 - **Mefstique**, l'homme moustique : il vole, passe le mur du son, pique des drones et des présidents de club, boit leur énergie, s'accroche aux murs et aux plafonds, se change en essaim et voit les drones à travers les murs.
 
+Il a neuf costumes : un porté d'office, huit à débloquer (piqûres, lumignons, mur du son, niveau, boss). En mode normal, il redevient un humain sans pouvoirs, avec trois tenues à composer au vestiaire.
+
 Le jeu n'a qu'un héros pour l'instant. Trois pouvoirs restent prêts pour un prochain : balancier, traction et rafale.
+
+## Boss
+
+| Boss | Où | Ce qu'il fait |
+| --- | --- | --- |
+| Le Fumigateur | La Duchère | jets de gaz, grenades, bond et onde de choc |
+| Grillator | Parc de la Tête d'Or | éclairs, rayons tournants, lumière qui attire |
+| La Tisseuse | Place Bellecour | soie qui ralentit, rideaux de fils, bond |
+
+Ils sont signalés par une lumière rouge et sur la carte. Une piqûre retire 1 point, 3 quand le boss est à découvert. Un boss battu peut être défié à nouveau depuis Pause, puis Boss.
+
+## Petits ennemis et niveaux
+
+Des bandes de trois à cinq rôdent dans les rues, en orange sur la carte. Chaque ennemi piqué rapporte de l'expérience, et une bande vaincue une prime.
+
+| Ennemi | Dès le niveau | Ce qu'il fait |
+| --- | --- | --- |
+| Bombe | 1 | garde ses distances et crache de l'insecticide |
+| Raquette | 2 | vole autour du héros, puis fonce |
+| Fileuse | 4 | court, bondit et ralentit |
+
+Chaque niveau améliore à tour de rôle le dard, la résistance et l'énergie, et rend toute la vie. Le niveau maximum est 30. Les boss et les lumignons rapportent aussi des points, les drones et les présidents un peu.
 
 ## Organisation
 
@@ -35,6 +60,9 @@ Le jeu n'a qu'un héros pour l'instant. Trois pouvoirs restent prêts pour un pr
 | --- | --- |
 | `src/heros/` | une fiche par héros : corps, costume, vitesse, liste de pouvoirs |
 | `src/pouvoirs/` | un fichier par pouvoir, réutilisable d'un héros à l'autre |
+| `src/boss/` | une fiche par boss, leurs projectiles et le déroulé d'un combat |
+| `src/mobs/` | un fichier par petit ennemi, et la bande qui les fait naître |
+| `src/niveaux.js` | points par niveau et bonus |
 | `src/villes/` | un dossier par ville : réglages, données, monuments |
 | `src/ville/` | construit n'importe quelle ville : bâtiments, sol, quais, ponts, arbres, circulation |
 | `src/personnages/` | une fiche par passant : corps, costume, répliques |
@@ -47,6 +75,18 @@ Le jeu n'a qu'un héros pour l'instant. Trois pouvoirs restent prêts pour un pr
 
 1. Copier `src/heros/mefstique.js`, changer `id`, `nom`, `morphologie`, `costume`, `pouvoirs` et `accessoires` (ailes, piques, lunettes).
 2. L'ajouter à la liste de `src/heros/index.js`.
+
+`habiller(id)` renvoie le corps d'un costume, `skins` la liste des costumes et de leurs défis, `civil` les vêtements du mode normal. Les trois sont facultatifs : sans eux, `morphologie`, `costume` et `accessoires` se mettent directement dans la fiche.
+
+### Ajouter un boss
+
+1. Créer `src/boss/<id>.js` : une classe qui étend `src/boss/base.js`, dont l'en-tête explique les méthodes à remplir.
+2. L'ajouter à `src/boss/index.js`, puis lui donner un repaire dans `ville.json` (« boss »), sur une place dégagée.
+
+### Ajouter un petit ennemi
+
+1. Créer `src/mobs/<id>.js` : une classe qui étend `src/mobs/base.js`, avec sa forme et sa façon d'attaquer.
+2. L'ajouter à `src/mobs/index.js`, par niveau d'apparition croissant.
 
 Un nouveau pouvoir est une classe qui étend `src/pouvoirs/base.js` : le fichier explique les méthodes à remplir.
 

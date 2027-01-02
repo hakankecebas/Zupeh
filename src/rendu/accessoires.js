@@ -13,6 +13,26 @@ function atelier(J) {
     boule(os, c, r, m, detail = 2) { const g = new THREE.IcosahedronGeometry(1, detail); g.scale(...(r.x ? [r.x, r.y, r.z] : [r, r, r])); g.translate(c.x, c.y, c.z); g.userData.lisse = { c, r: r.x ? r : V(r, r, r) }; o.piece(os, g, m); },
     cone(os, a, b, ra, rb, m, cotes = 8) { const d = b.clone().sub(a), l = d.length(), g = new THREE.CylinderGeometry(rb, ra, l, cotes); g.translate(0, l / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, d.divideScalar(l))); g.translate(a.x, a.y, a.z); o.piece(os, g, m); },
     tube(os, points, r, m, segments = 24) { const c = new THREE.CatmullRomCurve3(points); let av = c.getPoint(0); for (let i = 1; i <= segments; i++) { const p = c.getPoint(i / segments); o.cone(os, av, p, r(i / segments - 1 / segments), r(i / segments), m, 6); av = p; } },
+    // Feuille épaisse décrite par f(u, v) → point, avec u et v de 0 à 1 : plaques d'armure, cols, visières, ourlets.
+    nappe(os, f, nu, nv, ep, m) {
+      const P = [], N = [], I = (i, j) => i * (nv + 1) + j, pos = [], nor = [], h = 1e-3;
+      for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv, a = Math.min(u, 1 - h), b = Math.min(v, 1 - h), q = f(a, b), n = f(a + h, b).sub(q).cross(f(a, b + h).sub(q)); P.push(f(u, v)); N.push(n.lengthSq() > 1e-26 ? n.normalize() : V(0, 1, 0)); }
+      const D = P.map((p, i) => p.clone().addScaledVector(N[i], -ep)), tri = (...L) => { for (const [p, n] of L) { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); } };
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = I(i, j), b = I(i + 1, j), c = I(i + 1, j + 1), d = I(i, j + 1); tri([P[a], N[a]], [P[b], N[b]], [P[c], N[c]], [P[a], N[a]], [P[c], N[c]], [P[d], N[d]]); }
+      const bord = (a, b) => { const n = P[b].clone().sub(P[a]).cross(N[a]).normalize(); tri([P[a], n], [P[b], n], [D[b], n], [P[a], n], [D[b], n], [D[a], n]); };
+      for (let i = 0; i < nu; i++) { bord(I(i, 0), I(i + 1, 0)); bord(I(i + 1, nv), I(i, nv)); } for (let j = 0; j < nv; j++) { bord(I(0, j + 1), I(0, j)); bord(I(nu, j), I(nu, j + 1)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.piece(os, g, m);
+    },
+    // Plaque bombée prise sur un ellipsoïde : c centre, r rayons, `dehors` direction du sommet, `ouvre` demi-angles (long, large), `pointe` effile le bas.
+    plaque(os, c, r, dehors, haut, ouvre, m, { pointe = 0, ep = .006, nu = 12, nv = 8 } = {}) {
+      const n = dehors.clone().normalize(), t = haut.clone().addScaledVector(n, -haut.dot(n)).normalize(), b = t.clone().cross(n);
+      o.nappe(os, (u, v) => { const a = (u * 2 - 1) * ouvre[0], l = (1 - v * 2) * ouvre[1] * (1 - pointe * Math.max(0, -(u * 2 - 1)) ** 1.5); return c.clone().addScaledVector(n, Math.cos(a) * Math.cos(l) * r.z).addScaledVector(t, Math.sin(a) * r.y).addScaledVector(b, Math.cos(a) * Math.sin(l) * r.x); }, nu, nv, ep, m);
+    },
+    // Gaine autour d'un axe a → b : rayon(u) le long de l'axe, `arc` ouverture, `face` direction du milieu.
+    gaine(os, a, b, rayon, face, arc, m, { ep = .006, nu = 8, nv = 16, plat = 1, bas = 0, haut = 0, effile = 0 } = {}) {
+      const d = b.clone().sub(a), l = d.length(); d.divideScalar(l); const f = face.clone().addScaledVector(d, -face.dot(d)).normalize(), c = d.clone().cross(f);
+      o.nappe(os, (u, v) => { const t = (1 - v * 2) * arc * (1 - effile * Math.abs(u * 2 - .7) ** 2), k = Math.cos(t * Math.PI / 2 / Math.max(arc, 1.571)), w = u * l + bas * k * u - haut * k * (1 - u), r = rayon(u, t); return a.clone().addScaledVector(d, w).addScaledVector(f, Math.cos(t) * r * plat).addScaledVector(c, Math.sin(t) * r); }, nu, nv, ep, m);
+    },
     boite(os, c, t, m, rot = [0, 0, 0]) { const g = new THREE.BoxGeometry(t.x, t.y, t.z); g.rotateX(rot[0]); g.rotateY(rot[1]); g.rotateZ(rot[2]); g.translate(c.x, c.y, c.z); o.piece(os, g, m); },
   };
   return { L, o };
@@ -35,10 +55,10 @@ function fondre(L, noms) {
 }
 
 function matierePieces(vernis = .5) {
-  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: vernis, clearcoatRoughness: .2, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'pieces';
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, emissive: '#ffffff', clearcoat: vernis, clearcoatRoughness: .2, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'pieces';
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 matiere; varying vec3 vMat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = matiere;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMat;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMat.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vMat.z;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMat;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMat.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb * vMat.z;');
   };
   return m;
 }
@@ -66,6 +86,14 @@ void main(){
   #include <colorspace_fragment>
 }` });
 
+// Pantin rigide : des os nommés { nom: { parent, p } } et des pièces fondues en une seule maille. Sert aux boss qui n'ont pas un corps humain.
+export function marionnette(J, pieces, vernis = .4) {
+  const noms = Object.keys(J), os = {}, racine = new THREE.Group(), { L, o } = atelier(J); pieces(o);
+  for (const n of noms) { const b = os[n] = new THREE.Bone(), pa = J[n].parent; b.position.copy(J[n].p); if (pa) { b.position.sub(J[pa].p); os[pa].add(b); } else racine.add(b); }
+  const maille = new THREE.SkinnedMesh(fondre(L, noms), matierePieces(vernis)); maille.castShadow = maille.receiveShadow = true; maille.frustumCulled = false; racine.add(maille); racine.updateMatrixWorld(true); maille.bind(new THREE.Skeleton(noms.map(n => os[n])));
+  return { racine, os, J, maille, detruire() { maille.geometry.dispose(); maille.material.dispose(); } };
+}
+
 export class Accessoires {
   constructor(corps, fiche, modele = null) {
     this.c = corps; this.ailes = []; this.t = 0; const noms = Object.keys(corps.J);
@@ -78,5 +106,5 @@ export class Accessoires {
     if (!this.mAile) return; this.bat += (bat - this.bat) * (1 - Math.exp(-dt * 9)); const k = Math.max(0, this.bat), pli = Math.max(0, -this.bat); this.t += dt * (2 + k * 84); this.mAile.uniforms.uFlou.value = k;
     for (const { e, s, p } of this.ailes) { const w = Math.sin(this.t + (p.decalage ?? 0)); e.rotation.y = s * (.38 + pli * .85 + w * (.05 + k * .5)); e.rotation.z = s * w * (.02 + k * .16); }
   }
-  detruire() { for (const m of [this.maille, ...this.ailes.map(a => a.e)]) if (m) { m.geometry.dispose(); m.material.dispose(); } }
+  detruire() { for (const m of [this.maille, ...this.ailes.map(a => a.e)]) if (m) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } }
 }

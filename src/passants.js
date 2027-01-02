@@ -25,7 +25,7 @@ export class Passants {
   libre(x, z) { const D = this.jeu.monde.D; return D.distance(x, z, 0) < -.3 && D.distance(x, z, 3) < -2; }
 
   piquer(c, d) {
-    c.humeur = 'aie'; c.temps = 0; c.etat = 'pique'; c.gonfle = 1; c.fuite = Math.atan2(d?.x ?? 0, d?.z ?? 1); c.capsule.v.y = 4.2; let r; do r = Math.random() * c.f.repliques.length | 0; while (r === c.r && c.f.repliques.length > 1); c.r = r; c.bulle = 3.2; this.parle = c; this.jeu.son.aie();
+    c.humeur = 'aie'; c.temps = 0; c.etat = 'pique'; c.gonfle = 1; c.fuite = Math.atan2(d?.x ?? 0, d?.z ?? 1); c.capsule.v.y = 4.2; let r; do r = Math.random() * c.f.repliques.length | 0; while (r === c.r && c.f.repliques.length > 1); c.r = r; c.texte = null; c.bulle = 3.2; this.parle = c; this.jeu.son.aie();
   }
 
   actualiser(t, dt, h) {
@@ -34,6 +34,7 @@ export class Passants {
       const k = c.capsule; if (c.etat !== 'libre' && (Math.hypot(k.p.x - h.x, k.p.z - h.z) > LOIN || !W.grilles.has(W.cle(k.p.x, k.p.z)))) { c.etat = 'libre'; c.attente = .5; }
       if (c.etat === 'libre') { c.corps.racine.visible = false; c.attente -= dt; while (c.attente <= 0 && c.etat === 'libre' && essais-- > 0) this.naitre(c, h); if (c.etat === 'libre') continue; }
       c.temps += dt; let v = 0;
+      if (h === this.jeu.acteur?.p && this.jeu.acteur.civil && c.humeur !== 'aie' && c.humeur !== 'fuit' && !this.parle && Math.hypot(k.p.x - h.x, k.p.z - h.z) < 3.2 && !(c.salue > t)) { c.salue = t + 14; c.humeur = 'pause'; c.temps = 0; c.cap = Math.atan2(h.x - k.p.x, h.z - k.p.z); c.texte = c.f.saluts?.[Math.random() * c.f.saluts.length | 0]; if (c.texte) { c.bulle = 3; this.parle = c; } }
       if (c.humeur === 'aie' && c.temps > .85) { c.humeur = 'fuit'; c.temps = 0; c.cap = c.fuite; }
       if (c.humeur === 'fuit') { v = 4.6; if (c.temps > 4) { c.humeur = 'flane'; c.temps = 0; } if (c.temps > 1.5) c.etat = 'vol'; }
       if (c.humeur === 'flane') { v = 1.15; if (c.temps > 9 && Math.random() < dt * .3) { c.humeur = 'pause'; c.temps = 0; } c.cap += Math.sin(t * .3 + c.phase) * dt * .12; }
@@ -45,7 +46,7 @@ export class Passants {
       const R = c.corps.racine, d = Math.hypot(k.p.x - oeil.x, k.p.z - oeil.z); R.visible = d < VISIBLE; if (!R.visible) continue;
       R.position.copy(k.p); R.rotation.y = c.angle; const va = Math.hypot(k.v.x, k.v.z); c.phase += dt * (2.4 + va * 1.7);
       c.corps.os.tete.scale.setScalar(1 + c.gonfle * .28 * (1 + .08 * Math.sin(t * 14))); c.anim.actualiser(t + c.f.id.length, dt, c.humeur === 'aie' ? 'aie' : va > .3 ? 'course' : 'repos', { phase: c.phase, vitesse: va }, 14);
-      if (c.bulle > 0 && this.parle === c) { c.bulle -= dt; const q = new THREE.Vector3(k.p.x, k.p.y + 2.15, k.p.z).project(this.jeu.camera); this.jeu.ui.bulle(c.bulle > 0 && q.z < 1 && Math.abs(q.x) < 1.2 && d < 60 ? { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight, texte: c.f.repliques[c.r] } : null); }
+      if (c.bulle > 0 && this.parle === c) { c.bulle -= dt; const q = new THREE.Vector3(k.p.x, k.p.y + 2.15, k.p.z).project(this.jeu.camera); this.jeu.ui.bulle(c.bulle > 0 && q.z < 1 && Math.abs(q.x) < 1.2 && d < 60 ? { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight, texte: c.texte ?? c.f.repliques[c.r] } : null); }
     }
     if (this.parle && (this.parle.bulle <= 0 || this.parle.etat === 'libre')) { this.jeu.ui.bulle(null); this.parle = null; }
   }

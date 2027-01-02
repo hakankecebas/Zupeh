@@ -9,7 +9,7 @@ export class Carte {
 
   couleurs() {
     const c = n => window.Lumen.color(n), sol = rvb(c('surface-container-high')), sombre = sol[0] < 128;
-    return { cle: c('surface'), sol, route: rvb(c(sombre ? 'outline' : 'surface')), eau: melange(sol, rvb(c('light-blue')), .5), vert: melange(sol, rvb(c('light-green')), .38), bati: c('outline-variant'), traitBati: c('surface-container-high'), moi: c('primary'), surMoi: c('on-primary'), texte: c('on-surface'), halo: c('surface'), lampe: c('light-yellow'), cible: c('light-red') };
+    return { cle: c('surface'), sol, route: rvb(c(sombre ? 'outline' : 'surface')), eau: melange(sol, rvb(c('light-blue')), .5), vert: melange(sol, rvb(c('light-green')), .38), bati: c('outline-variant'), traitBati: c('surface-container-high'), moi: c('primary'), surMoi: c('on-primary'), texte: c('on-surface'), halo: c('surface'), lampe: c('light-yellow'), cible: c('light-red'), mob: c('light-orange') };
   }
 
   fond() {
@@ -38,6 +38,10 @@ export class Carte {
     // lieux : losange plein quand le lumignon est allumé
     for (const l of J.lumignons.l) { const [X, Y, d] = vers(l.x, l.z); if (d) continue; const s = noms ? 6 : 4; c.beginPath(); c.moveTo(X, Y - s); c.lineTo(X + s, Y); c.lineTo(X, Y + s); c.lineTo(X - s, Y); c.closePath(); c.fillStyle = J.lumignons.pris.has(l.nom) ? C.lampe : C.halo; c.fill(); c.lineWidth = 1.5; c.strokeStyle = C.texte; c.stroke(); if (noms && ech > .16) ecrire(l.nom, X, Y - 14); }
     if (J.cibles.halo.visible) for (const t of J.cibles.toutes) if (t.etat === 'vol') { const [X, Y, d] = vers(t.p.x, t.p.z); if (d) continue; c.beginPath(); c.arc(X, Y, 3, 0, 7); c.fillStyle = C.cible; c.fill(); }
+    // petits ennemis : points orange
+    for (const m of J.bande.l) { if (m.etat === 'mort') continue; const [X, Y, d] = vers(m.p.x, m.p.z); if (d) continue; c.fillStyle = C.mob; c.strokeStyle = C.halo; c.lineWidth = 1; c.beginPath(); c.arc(X, Y, noms ? 5 : 3.2, 0, 7); c.fill(); c.stroke(); }
+    // repaires des boss : rond rouge cornu
+    for (const b of J.combat.l) { if (!J.combat.present(b)) continue; const [X, Y, d] = vers(b.x, b.z); if (d) continue; const s = noms ? 9 : 6; c.fillStyle = C.cible; c.strokeStyle = C.halo; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X - s, Y - s * 1.7); c.lineTo(X - s * .2, Y - s * .8); c.lineTo(X + s * .2, Y - s * .8); c.lineTo(X + s, Y - s * 1.7); c.lineTo(X + s * .95, Y); c.arc(X, Y, s, 0, Math.PI); c.closePath(); c.fill(); c.stroke(); if (noms) ecrire(b.nom, X, Y + s + 10); }
     // points posés par le joueur
     for (const p of J.reperes.l) {
       const [X, Y, d] = vers(p.x, p.z), s = noms ? 13 : d ? 6 : 8, suivi = J.reperes.suivi === p.n; c.beginPath(); c.arc(X, Y, s, 0, 7); c.fillStyle = C.moi; c.fill(); c.lineWidth = suivi ? 3 : 1.5; c.strokeStyle = suivi ? C.lampe : C.halo; c.stroke();
