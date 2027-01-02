@@ -1,6 +1,5 @@
 // Pour ajouter une ville : un dossier avec ville.json + ville.bin (voir tools/), puis une ligne ici.
 // Une seule ville est chargée à la fois.
-import { telecharger } from '../ville/donnees.js';
 
 export const VILLES = [
   { id: 'lyon', nom: 'Lyon', texte: 'Toute la ville, de La Duchère à Gerland et de Vaise à Montchat.', sources: ', Métropole de Lyon', monuments: () => import('./lyon/monuments.js') },
@@ -11,12 +10,10 @@ const url = f => new URL(f, import.meta.url);
 export async function configurer(v, D) {
   const config = await (await fetch(url(`./${v.id}/ville.json`), { cache: 'no-cache' })).json();
   const { monuments } = await v.monuments();
-  const photos = await Promise.all((config.photos ?? []).map(async p => {
-    const [x, z] = projeter(p.centre, config.origine), f = s => url(`./${v.id}/photos/${p.id}-${s}`).href;
-    const [plan, arbres, facades, limites] = await Promise.all([telecharger(f('facades.bin')).then(b => new Uint8Array(b)).catch(() => null), ...['arbres.json', 'facades.json', 'limites.json'].map(n => fetch(f(n), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))]);
-    return { x, z, cote: p.cote, arbres, facades, plan, limites, adresse: taille => f(taille + '.jpg') };
-  }));
-  return { v, config, monuments, photos };
+  if (!config.releves) return { v, config, monuments };
+  const releves = f => url(`./${v.id}/releves/${f}`).href, H = await fetch(releves('hauteurs.json'), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  for (let i = 2; i < (H?.hauteurs.length ?? 0); i += 2) H.hauteurs[i] += H.hauteurs[i - 2];      // sommets enregistrés en différences
+  return { v, config, monuments, releves, hauteurs: H };
 }
 export const adresseDonnees = v => url(`./${v.id}/ville.bin`).href;
 

@@ -1,14 +1,10 @@
-"""Relevé des façades réelles des quartiers listés dans `photos` de ville.json, d'après une maquette photo 3D Tiles (clé `maquette`).
+"""Mesure des façades réelles d'après une maquette photo 3D Tiles. Module de tools/relever.py (pip install embreex trimesh).
 
-Usage : python3 tools/facades.py <src/villes/xxx> <dossier_cache> [id du quartier]      (après preparer.py ; pip install embreex trimesh)
-La clé `facades` nomme un quartier de ville.json à tracé (`poly`) pour n'habiller que lui, à 25 m près.
 Chaque mur du jeu est regardé de face dans la maquette. On y mesure étages, fenêtres, loggias, vitrines, balcons, volets fermés et couleurs :
 le jeu redessine ensuite la façade à partir de ces mesures, aucune photo n'est gardée. Un mur caché reprend le rythme de son immeuble.
-Sortie : photos/<id>-facades.json (`murs` : sommet, place dans le plan ; `teintes` : premier sommet du bâtiment, r, v, b ; `hauteurs` : premier sommet,
-hauteur en 1/20 m ; `balcons` : sommet, début, fin, dessus de dalle, saillie en 5 cm) et photos/<id>-facades.bin (le plan, décrit dans `coder`).
 """
-import gzip, hashlib, io, json, math, os, pathlib, struct, sys, urllib.parse
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+import functools, gzip, hashlib, io, json, math, os, pathlib, struct, sys, time, urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np, requests, shapely, trimesh
 from PIL import Image
 from scipy import ndimage as nd
@@ -23,10 +19,10 @@ KX = math.radians(1) * 6378137 / math.sqrt(_w) * math.cos(math.radians(LAT0))
 KZ = math.radians(1) * 6378137 * (1 - .00669438) / _w ** 1.5
 PIXEL = .1                                       # finesse de la mesure, en mètres
 ACROTERE = .7                                    # muret des toits plats, ajouté par le jeu
-PRECISION = 1.0                                  # niveau de détail lu dans la maquette (environ 6 cm par pixel)
 
 
 # ---------- murs du jeu ----------
+@functools.cache
 def lire_ville():
     o = (DOSSIER / "ville.bin").read_bytes()
     if o[:2] == b"\x1f\x8b": o = gzip.decompress(o)
@@ -34,46 +30,63 @@ def lire_ville():
     t = lambda k: np.frombuffer(o, M["tableaux"][k][0], M["tableaux"][k][2], 4 + n + M["tableaux"][k][1])
     x, z = (np.cumsum(c.astype(np.int64)).astype(np.int16) / M["q"] for c in np.split(t("contours"), 2))
     bat = np.frombuffer(t("bat").tobytes(), np.dtype([("c", "<i2", 2), ("base", "<u2"), ("bas", "<u2"), ("h", "<u2"), ("hMin", "<u2"), ("style", "u1"), ("etages", "u1"), ("plat", "u1"), ("reste", "u1", 7), ("m", "<u2"), ("nt", "<u2")]))
+    M["relief"] = t("relief")
     return M, x, z, bat, t("anneaux").astype(int), t("aretes"), t("tuiles")
 
 
-def murs(p):
-    """{tuile: [(indice du sommet, ax, az, bx, bz, y0, y1, bâtiment, arête)]} comme dans src/ville/batiments.js, et {bâtiment: (premier sommet, base, hauteur, plat, posé au sol, anneaux)}."""
-    M, X, Z, bat, anneaux, aretes, tuiles = lire_ville(); d = p["cote"] / 2
-    cx, cz = (p["centre"][0] - LON0) * KX, -(p["centre"][1] - LAT0) * KZ
-    zone = next((np.array(q["poly"]) for q in CFG["quartiers"] if q["nom"] == p.get("facades")), None)
-    if zone is not None: zone = shapely.Polygon((zone - [LON0, LAT0]) * [KX, -KZ]).buffer(25)
+def murs():
+    """{tuile: [(indice du sommet, ax, az, bx, bz, y0, y1, bâtiment, arête)]} comme dans src/ville/batiments.js, et {bâtiment: (premier sommet, base, hauteur, plat, posé au sol, anneaux, étages, style)}."""
+    M, X, Z, bat, anneaux, aretes, tuiles = lire_ville()
     tuile = np.searchsorted(tuiles, np.arange(len(bat)), side="right") - 1; r = {}; fiches = {}; an = k = 0
     for i, b in enumerate(bat):
-        dedans = abs(b["c"][0] - cx) < d and abs(b["c"][1] - cz) < d and (zone is None or zone.contains(shapely.Point(b["c"]))); base = b["base"] / 20; haut = base + b["h"] / 20
-        if dedans: fiches[i] = (k, base, b["h"] / 20, bool(b["plat"]), not b["hMin"], [], int(b["etages"]), int(b["style"]))
+        base = b["base"] / 20; haut = base + b["h"] / 20; cle = int(tuile[i] // M["nx"] * 1000 + tuile[i] % M["nx"])
+        fiches[i] = (k, base, b["h"] / 20, bool(b["plat"]), not b["hMin"], [], int(b["etages"]), int(b["style"]))
         y0 = base + b["hMin"] / 20 if b["hMin"] else b["bas"] / 20; y1 = haut + (ACROTERE if b["plat"] and b["h"] > 100 and not b["hMin"] else 0)
         for _ in range(b["m"] & 15):
-            n = anneaux[an]; an += 1
-            if dedans:
-                fiches[i][5].append(np.stack([X[k:k + n], Z[k:k + n]], 1))
-                for j in range(n):
-                    q = k + (j + 1) % n
-                    if aretes[k + j] != 2 and math.hypot(X[q] - X[k + j], Z[q] - Z[k + j]) > .6 and y1 - y0 > 1:
-                        r.setdefault(int(tuile[i] // M["nx"] * 1000 + tuile[i] % M["nx"]), []).append((k + j, X[k + j], Z[k + j], X[q], Z[q], y0, y1, i, int(aretes[k + j])))
+            n = anneaux[an]; an += 1; fiches[i][5].append(np.stack([X[k:k + n], Z[k:k + n]], 1))
+            for j in range(n):
+                q = k + (j + 1) % n
+                if aretes[k + j] != 2 and math.hypot(X[q] - X[k + j], Z[q] - Z[k + j]) > .6 and y1 - y0 > 1:
+                    r.setdefault(cle, []).append((k + j, X[k + j], Z[k + j], X[q], Z[q], y0, y1, i, int(aretes[k + j])))
             k += n
-    return r, fiches, len(X)
+    return r, fiches
+
+
+@functools.cache
+def _relief():
+    M, *_ = lire_ville(); w = M["nx"] * M["tuile"] // M["pas"] + 1; return M, np.cumsum(M["relief"].reshape(-1, w).astype(int), 1) / 20
+
+
+def relief(P):
+    """Altitude du sol affiché par le jeu en chaque point [x, z], en mètres."""
+    M, H = _relief(); return nd.map_coordinates(H, [(P[:, 1] - M["z0"]) / M["pas"], (P[:, 0] - M["x0"]) / M["pas"]], order=1, mode="nearest")
 
 
 # ---------- maquette ----------
-S = requests.Session(); S.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=16, max_retries=4))
+S = requests.Session(); S.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=16, max_retries=requests.adapters.Retry(8, backoff_factor=2, status_forcelist=[429, 500, 502, 503, 504])))
+
+
+def telecharger(url, **params):
+    """Réponse du serveur, redemandée quand l'envoi est coupé en route."""
+    for essai in range(6):
+        try: r = S.get(url, timeout=180, params=params); r.raise_for_status(); return r
+        except requests.exceptions.RequestException:
+            if essai == 5: raise
+            time.sleep(2 ** essai)
 
 
 def fichier(url):
     f = CACHE / (hashlib.md5(url.encode()).hexdigest() + os.path.splitext(url)[1])
-    if not f.exists():
-        r = S.get(url, timeout=60); r.raise_for_status(); t = f.with_suffix(".part"); t.write_bytes(r.content); t.rename(f)
+    try: os.utime(f)      # sert encore : effacé en dernier quand le cache déborde
+    except FileNotFoundError:
+        r = telecharger(url)
+        t = f.with_suffix(f".{os.getpid()}.part"); t.write_bytes(r.content); t.rename(f)
     return f
 
 
-def feuilles(p):
-    """Morceaux de maquette qui touchent le quartier : [(fichier, ouest, sud, est, nord)] en mètres."""
-    d = p["cote"] / 2; lon, lat = p["centre"]; w, e = (math.radians(lon + s * d / KX) for s in (-1, 1)); s_, n = (math.radians(lat + s * d / KZ) for s in (-1, 1))
+def feuilles(maquette, precision, x0, z0, x1, z1):
+    """Morceaux de maquette qui touchent la zone (mètres) : [(fichier, ouest, nord, est, sud)]. `precision` : 1 pour 6 cm par pixel, 2 pour 12 cm."""
+    w, e = (math.radians(LON0 + x / KX) for x in (x0, x1)); s_, n = (math.radians(LAT0 - z / KZ) for z in (z1, z0))
     pris = []
 
     def pas(j):
@@ -81,10 +94,10 @@ def feuilles(p):
         if v[0] > e or v[2] < w or v[1] > n or v[3] < s_: return []
         uri = (t.get("content") or {}).get("uri"); enfants = t.get("children", [])
         if uri and uri.endswith(".json"): u = urllib.parse.urljoin(url, uri); return [(u, json.loads(fichier(u).read_text())["root"])]
-        if uri and (t["geometricError"] <= PRECISION or not enfants): pris.append((urllib.parse.urljoin(url, uri), v)); return []
+        if uri and (t["geometricError"] <= precision or not enfants): pris.append((urllib.parse.urljoin(url, uri), v)); return []
         return [(url, c) for c in enfants]
     with ThreadPoolExecutor(12) as ex:
-        jobs = [(p["maquette"], json.loads(fichier(p["maquette"]).read_text())["root"])]
+        jobs = [(maquette, json.loads(fichier(maquette).read_text())["root"])]
         while jobs: jobs = [x for l in ex.map(pas, jobs) for x in l]
         fs = list(ex.map(lambda x: fichier(x[0]), pris))
     m = lambda lo, la: ((math.degrees(lo) - LON0) * KX, -(math.degrees(la) - LAT0) * KZ)
@@ -172,7 +185,7 @@ def mesurer(m, fiche, murs_):
 
 # ---------- lecture d'une façade ----------
 FENETRE, PORTE_FENETRE, LOGGIA, VITRINE, PORTE, ARC, CINTREE = 1, 2, 3, 4, 5, 6, 7
-MONUMENT = 6                                     # style de bâtiment, voir src/ville/batisseur.js
+MONUMENT, BUREAU = 6, 4                                     # style de bâtiment, voir src/ville/batisseur.js
 
 
 def photographier(m, q):
@@ -358,11 +371,19 @@ def coder(L, rdc, P, n, etages, bas, murs_, coul_bas, cadre, ancien, monument):
     return np.array(t, np.uint8)
 
 
-def planche(a):
-    cle, l, fiches, fs, decalage = a
-    m = np.array([q[1:5] for q in l]); m = Maquette(fs, decalage, m[:, [0, 2]].min() - 4, m[:, [1, 3]].min() - 4, m[:, [0, 2]].max() + 4, m[:, [1, 3]].max() + 4)
-    if m.vide: return cle, None
-    hauteurs, murs_, teintes, balcons, plan, place = {}, [], {}, [], [], 0
+def percement(t):
+    """Surface des ouvertures d'étage d'un plan de mur, en m²."""
+    o = t[4 + (int(t[1][3]) | int(t[2][3]) << 8) + 2 * int(t[0][1]):].reshape(-1, 2, 4).astype(float); return float(((o[:, 0, 3] % 8 > 0) * o[:, 0, 2] * .05 * o[:, 1, 1] * .02).sum())
+
+
+def vitrage(style, h, murs_):
+    """Vrai pour un immeuble de bureaux en mur-rideau : tout y est verre, aucune fenêtre ne ressort, et la façade vitrée du jeu lui va mieux. murs_ : [(longueur, plan)]."""
+    return style == BUREAU and sum(percement(t) for _, t in murs_) < (.2 if h > 28 else .05) * h * sum(L for L, _ in murs_)
+
+
+def planche(m, l, fiches):
+    """Relève les murs `l` d'une tuile dans la maquette `m`. Renvoie les listes du relevé et le plan."""
+    hauteurs, murs_, teintes, balcons, plan = {}, [], {}, [], []
     for b in sorted({q[7] for q in l}):
         ici = [q for q in l if q[7] == b]; k0, base, h, plat, _, _, prevus, style = fiches[b]; ancien = style <= 2 or style == MONUMENT; v = mesurer(m, fiches[b], ici)
         if v: hauteurs[b] = round(v * 20); prevus = max(1, round(prevus * v / h)); h = hauteurs[b] / 20
@@ -388,6 +409,7 @@ def planche(a):
         modele = max(((k, v) for k, v in lus.items() if v[0]["etages"]), key=lambda x: len(x[1][0]["etages"]) * min(1, x[1][0]["vus"] / 2 + .1) * x[1][4] ** .3, default=None)
         if style == MONUMENT and (not modele or modele[1][0]["note"] < .22):      # église, ruine : pas d'étages, la façade générique lui va mieux
             balcons = [x for x in balcons if x[0] not in lus]; continue
+        avant = len(plan)
         for q in ici:
             k, L = q[0], math.hypot(q[3] - q[1], q[4] - q[2]); n = max(0, int((h - .3 - rdc) / P + .15))
             if k in lus:
@@ -401,21 +423,8 @@ def planche(a):
             if bas is None:      # rez-de-chaussée caché : une devanture en arc ou une porte sous chaque colonne en ville ancienne, sinon les fenêtres du dessus
                 if ancien and not q[8]: bas = [(e[0] - .25, e[1] + .25, 0., min(rdc - .5, 2.9), [(0., None)], ARC) for e in et if e[1] - e[0] < 3]; bas = [b_ for i, b_ in enumerate(bas) if b_[0] > .1 and b_[1] < L - .1 and (i == 0 or b_[0] > bas[i - 1][1] + .2)]
                 else: bas = [(e[0], e[1], max(.1, e[2]), min(e[3], rdc - .3), [(0., None)]) for e in et if e[3] - .3 < rdc]
-            t = coder(L, rdc, P, n, et[:250], bas[:250], w, np.clip(w * cb, 0, .95), cadre, ancien, style == MONUMENT); murs_ += [k, place]; plan.append(t); place += len(t)
-    return cle, {"murs": murs_, "teintes": [int(v) for b, t in teintes.items() for v in (fiches[b][0], *(t * 255).astype(int))], "hauteurs": [int(v) for b, h in hauteurs.items() for v in (fiches[b][0], h)],
-                 "balcons": [int(v) for k, a, b, y, p in balcons for v in (k, round(a / .05), round(b / .05), round(y / .05), round(p / .05))]}, np.concatenate(plan) if plan else np.zeros((0, 4), np.uint8)
+            t = coder(L, rdc, P, n, et[:250], bas[:250], w, np.clip(w * cb, 0, .95), cadre, ancien, style == MONUMENT); murs_ += [k, len(t)]; plan.append(t)
+        if vitrage(style, h, [(math.hypot(q[3] - q[1], q[4] - q[2]), t) for q, t in zip(ici, plan[avant:])]): del teintes[b], plan[avant:], murs_[2 * avant:]; balcons = [x for x in balcons if x[0] not in lus]
+    return {"murs": murs_, "teintes": [int(v) for b, t in teintes.items() for v in (fiches[b][0], *(t * 255).astype(int))], "hauteurs": [int(v) for b, h in hauteurs.items() for v in (fiches[b][0], h)],
+            "balcons": [int(v) for k, a, b, y, p in balcons for v in (k, round(a / .05), round(b / .05), round(y / .05), round(p / .05))]}, np.concatenate(plan) if plan else np.zeros((0, 4), np.uint8)
 
-
-if __name__ == "__main__":
-    CACHE.mkdir(parents=True, exist_ok=True)
-    for p in CFG["photos"]:
-        if "maquette" not in p or sys.argv[3:] not in ([], [p["id"]]): continue
-        l, fiches, total = murs(p); fs = feuilles(p); sortie = str(DOSSIER / "photos" / p["id"]); print(len(l), "tuiles", sum(map(len, l.values())), "murs", len(fs), "morceaux", flush=True)
-        r, plans, place = {"contours": total, "murs": [], "teintes": [], "hauteurs": [], "balcons": []}, [], 0
-        with ProcessPoolExecutor() as ex:
-            for t in ex.map(planche, [(c, l[c], {q[7]: fiches[q[7]] for q in l[c]}, fs, p["decalage"]) for c in sorted(l, key=lambda c: -len(l[c]))]):
-                if t[1] is None: continue
-                cle, t, plan = t; t["murs"][1::2] = [v + place for v in t["murs"][1::2]]; place += len(plan); plans.append(plan)
-                for k, v in t.items(): r[k] += v
-                print(cle, len(t["murs"]) // 2, "/", len(l[cle]), "murs,", len(t["hauteurs"]) // 2, "hauteurs,", len(t["balcons"]) // 5, "balcons", flush=True)
-        pathlib.Path(f"{sortie}-facades.json").write_text(json.dumps(r, separators=(",", ":"), default=int)); pathlib.Path(f"{sortie}-facades.bin").write_bytes(gzip.compress(np.concatenate(plans).tobytes(), 9, mtime=0)); print(place, "cases")
