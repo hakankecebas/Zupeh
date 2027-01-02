@@ -4,7 +4,9 @@ import { FACADE } from './facades.js';
 
 export const commun = {           // valeurs partagées par tous les shaders
   uTemps: { value: 0 }, uNuit: { value: 0 }, uBruit: { value: null },
-  uPhoto: { value: null }, uZone: { value: new THREE.Vector4(0, 0, 1, 0) },      // vue aérienne : coin x, coin z, côté, présence
+  uPlan: { value: null },                                                            // plans des façades, voir src/ville/facades.js
+  // vue aérienne, voir src/ville/photos.js : photo fine (coin x, coin z, côté, présence), fenêtre où elle est juste (centre x, centre z, -, présence de la vue d'ensemble), ville (coin x, coin z, largeur, hauteur)
+  uPhoto: { value: null }, uZone: { value: new THREE.Vector4(0, 0, 1, 0) }, uFenetre: { value: new THREE.Vector4() }, uLoin: { value: null }, uVille: { value: new THREE.Vector4(0, 0, 1, 1) },
 };
 
 const remplacer = (s, paires) => { for (const [a, b] of paires) { if (!s.includes(a)) throw new Error('shader : ' + a); s = s.replace(a, b); } return s; };
@@ -13,18 +15,18 @@ const VERT_MONDE = `#include <begin_vertex>
 const HASH = `float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 lin(vec3 c){ return c * c * (c * .305306 + .682171) + c * .012523; }`;
 
-// Vue aérienne : rgb = couleur, a = part de la photo (elle se fond dans le dessin au bord du quartier).
-const PHOTO = `uniform sampler2D uPhoto; uniform vec4 uZone;
+// Vue aérienne : rgb = couleur, a = part de la photo. La photo fine se fond dans la vue d'ensemble au bord de la fenêtre.
+const PHOTO = `uniform sampler2D uPhoto, uLoin; uniform vec4 uZone, uFenetre, uVille;
 vec4 photo(vec2 p, float flou){
-  vec2 u = (p - uZone.xy) / uZone.z, b = min(u, 1. - u) * uZone.z;
-  vec3 c = texture2D(uPhoto, clamp(u, 0., 1.), flou).rgb;
-  return vec4(c, uZone.w * smoothstep(0., 70., min(b.x, b.y)));
+  vec2 b = uZone.z * .5 - abs(p - uFenetre.xy);
+  vec4 l = vec4(texture2D(uLoin, (p - uVille.xy) / uVille.zw, flou - 2.).rgb, uFenetre.w), c = texture2D(uPhoto, (p - uZone.xy) / uZone.z, flou);
+  float a = uZone.w * c.a * smoothstep(0., 70., min(b.x, b.y)); return vec4(mix(l.rgb, c.rgb / max(c.a, .01), a), max(a, l.a));
 }`;
 
-export function materiauVille(atlas, plan) {
+export function materiauVille(atlas) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.FrontSide });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, commun, { uAlbedo: { value: atlas.albedo }, uRelief: { value: atlas.relief }, uPlan: { value: plan } });
+    Object.assign(s.uniforms, commun, { uAlbedo: { value: atlas.albedo }, uRelief: { value: atlas.relief } });
     s.vertexShader = remplacer(s.vertexShader, [
       ['#include <common>', `#include <common>
 attribute vec4 teinte; attribute vec4 genre; attribute vec3 plan; varying vec2 vPlan; flat varying float vPlace;

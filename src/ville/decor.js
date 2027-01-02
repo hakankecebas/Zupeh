@@ -44,9 +44,9 @@ export function geoVoiture() {
 export const TEINTES = ['#d9dadb', '#d9dadb', '#1a1c1f', '#1a1c1f', '#6f7478', '#6f7478', '#24344f', '#7a1717', '#3c4a40', '#b9ad96', '#1f4e79', '#a84b1e'];
 
 export class Decor {
-  constructor(D, feuillage, qualite, releves = []) {
+  constructor(D, feuillage, qualite) {
     this.D = D; this.q = qualite;
-    this.arbres = this.planter(releves); this.lampes = this.ranger(D.lampes); this.garees = this.garer();
+    this.arbres = this.ranger(D.arbres); this.lampes = this.ranger(D.lampes); this.garees = this.garer();
     this.gTronc = fusion([{ geo: new THREE.CylinderGeometry(.13, .24, 5, 7).translate(0, 2.3, 0), coul: '#7d7362' }, { geo: new THREE.CylinderGeometry(.05, .11, 3, 5).rotateZ(.6).translate(-.8, 5.6, 0), coul: '#7d7362' }, { geo: new THREE.CylinderGeometry(.05, .11, 3, 5).rotateZ(-.55).rotateY(1).translate(.4, 5.7, -.6), coul: '#7d7362' }]);
     this.gFeuilles = feuilles(qualite.feuilles, 1.55); this.gLoin = feuilles(7, 2.5, 2);
     this.mBois = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
@@ -67,22 +67,14 @@ export class Decor {
     this.gAuto = geoVoiture(); this.mAuto = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .28, metalness: .35 });
   }
 
-  ranger({ x, z }) {
+  ranger({ x, z }, valeurs) {
     const D = this.D, m = new Map();
-    for (let i = 0; i < x.length; i++) { const a = x[i] / D.q, b = z[i] / D.q, k = Math.floor((b - D.z0) / D.tuile) * 1000 + Math.floor((a - D.x0) / D.tuile); (m.get(k) ?? m.set(k, []).get(k)).push([a, b]); }
+    for (let i = 0; i < x.length; i++) { const a = x[i] / D.q, b = z[i] / D.q, k = Math.floor((b - D.z0) / D.tuile) * 1000 + Math.floor((a - D.x0) / D.tuile); (m.get(k) ?? m.set(k, []).get(k)).push(valeurs?.[i] ?? [a, b]); }
     return m;
   }
 
-  // Arbres [x, z, hauteur]. Là où un relevé existe, ses vrais arbres remplacent ceux d'OpenStreetMap, de hauteur inconnue.
-  planter(releves) {
-    const D = this.D, m = this.ranger(D.arbres);
-    for (const { x, z, cote, arbres } of releves) {
-      if (!arbres) continue; const x0 = x - cote / 2, z0 = z - cote / 2;
-      for (const [k, L] of m) m.set(k, L.filter(([a, b]) => a < x0 || b < z0 || a > x0 + cote || b > z0 + cote));
-      for (let i = 0; i < arbres.length; i += 3) { const a = x0 + arbres[i] / 10, b = z0 + arbres[i + 1] / 10, k = Math.floor((b - D.z0) / D.tuile) * 1000 + Math.floor((a - D.x0) / D.tuile); (m.get(k) ?? m.set(k, []).get(k)).push([a, b, arbres[i + 2] / 10]); }
-    }
-    return m;
-  }
+  // Vrais arbres d'un carré relevé, [x, z, hauteur] : ils remplacent ceux d'OpenStreetMap, de hauteur inconnue.
+  planter(arbres, cles) { const m = this.ranger({ x: arbres.map(a => a[0] * this.D.q), z: arbres.map(a => a[1] * this.D.q) }, arbres); for (const k of cles) this.arbres.set(k, m.get(k) ?? []); }
 
   // Voitures le long des trottoirs des rues réelles (emplacements inventés).
   garer() {

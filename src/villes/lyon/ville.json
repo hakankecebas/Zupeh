@@ -73,10 +73,7 @@
     { "nom": "Bron", "centre": [4.896, 45.733] },
     { "nom": "Bron", "centre": [4.895, 45.742] }
   ],
-  "photos": [
-    { "id": "duchere", "centre": [4.7955, 45.7857], "cote": 1280, "maquette": "https://data.grandlyon.com/files/grandlyon/2023/mesh/tileset.json", "decalage": 211.6 },
-    { "id": "vieux-lyon", "centre": [4.8262, 45.761], "cote": 1400, "maquette": "https://data.grandlyon.com/files/grandlyon/2023/mesh/tileset.json", "decalage": 211.6, "facades": "Vieux Lyon" }
-  ],
+  "releves": { "maquette": "https://data.grandlyon.com/files/grandlyon/2023/mesh/tileset.json", "decalage": 211.6 },
   "personnages": ["president"],
   "adressesEnPlus": [["Boulevard de Balmont", "69009", "309", "Avenue Andrei Sakharov"]],
   "eau": 162.0,

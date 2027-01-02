@@ -57,7 +57,8 @@ function balcon(B, d, f, x, z, y, coul, pierre, ancien, graine) {
   const D = [d[0] + x, d[1] + z], F = [f[0] + x, f[1] + z], P = (p, h) => [p[0], h, p[1]], c = ancien ? pierre : coul.map(v => v * .92), uv = [[0, 0], [1, 0], [1, .3], [0, .3]];
   B.quad(P(d, y), P(D, y), P(F, y), P(f, y), [0, 1, 0], uv, c); B.quad(P(f, y - .18), P(F, y - .18), P(D, y - .18), P(d, y - .18), [0, -1, 0], uv, c.map(v => v * .8));
   const g = ancien ? { coul: [22, 23, 25], type: TYPE.grille } : { coul: graine % 3 ? c : [96, 110, 116], style: 3 };
-  for (const [a, b] of [[f, F], [F, D], [D, d]]) { B.mur(...a, ...b, y - .18, y - .18, y, y, { coul: c, style: 6 }); B.mur(...a, ...b, y, y, y + 1, y + 1, g); B.mur(...b, ...a, y, y, y + 1, y + 1, g); }
+  const bas = g.coul === c ? y - .18 : y;      // garde-corps plein : d'un seul tenant avec la dalle
+  for (const [a, b] of [[f, F], [F, D], [D, d]]) { if (bas === y) B.mur(...a, ...b, y - .18, y - .18, y, y, { coul: c, style: 6 }); B.mur(...a, ...b, bas, bas, y + 1, y + 1, g); B.mur(...b, ...a, y, y, y + 1, y + 1, g); }
 }
 
 // Souches de cheminées sur les points hauts du toit, typiques des immeubles lyonnais.
