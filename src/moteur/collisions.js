@@ -121,7 +121,7 @@ export class Collisions {
     const { p, rayon: R, taille: H } = corps;
     if (p.y > m.y1 || p.y + H < m.y0) return;
     const dx = p.x - m.x, dz = p.z - m.z;
-    if (dx * dx + dz * dz > 25) return;
+    if (Math.hypot(dx, dz) > m.lx + m.lz + R) return;
     const u = dx * m.c + dz * m.s, w = -dx * m.s + dz * m.c, ex = m.lx + R - Math.abs(u), ez = m.lz + R - Math.abs(w);
     if (ex <= 0 || ez <= 0) return;
     if (m.y1 - p.y < .45 && corps.v.y <= 0) { p.y = m.y1; corps.v.y = 0; corps.sol = { x: 0, y: 1, z: 0 }; return; }

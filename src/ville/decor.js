@@ -1,20 +1,10 @@
 // Arbres, lampadaires et voitures garées : positions réelles (OSM), instanciés par tuile.
 import * as THREE from 'three';
 import { commun } from '../rendu/materiaux.js';
+import { fusion } from '../rendu/fusion.js';
+import { TEINTES, voiture, voitureLoin, peinture } from './vehicules.js';
 
 const melange = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
-
-function fusion(parts) {   // parts : [{geo, coul, matiere}]
-  const p = [], n = [], u = [], c = [], idx = [];
-  for (const { geo, coul } of parts) {
-    const k = p.length / 3, P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, C = new THREE.Color(coul);
-    for (let i = 0; i < P.count; i++) { p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); c.push(C.r, C.g, C.b); }
-    if (geo.index) for (const i of geo.index.array) idx.push(k + i); else for (let i = 0; i < P.count; i++) idx.push(k + i);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx);
-  return g;
-}
 
 function feuilles(nb, taille, graine = 1) {
   const p = [], n = [], u = [], idx = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -32,16 +22,7 @@ function feuilles(nb, taille, graine = 1) {
   return g;
 }
 
-export function geoVoiture() {
-  const profil = (pts, l) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), g = new THREE.ExtrudeGeometry(s, { depth: l, bevelEnabled: true, bevelSize: .06, bevelThickness: .07, bevelSegments: 2, curveSegments: 1 }); g.translate(0, 0, -l / 2); return g.clone(); };
-  const caisse = profil([[-2.05, .38], [2.0, .38], [2.08, .62], [1.98, .84], [1.05, .95], [-1.75, .98], [-2.05, .88]], 1.6);
-  const vitre = profil([[-1.75, .95], [1.0, .93], [.35, 1.38], [-1.2, 1.4]], 1.36), pavillon = profil([[-1.12, 1.38], [.28, 1.38], [.2, 1.43], [-1.05, 1.44]], 1.24);
-  const parts = [{ geo: caisse, coul: '#ffffff' }, { geo: vitre, coul: '#07090b' }, { geo: pavillon, coul: '#ffffff' }];
-  for (const x of [-1.3, 1.3]) for (const z of [-.78, .78]) { parts.push({ geo: new THREE.CylinderGeometry(.33, .33, .2, 14).rotateX(Math.PI / 2).translate(x, .33, z), coul: '#0b0b0c' }); parts.push({ geo: new THREE.CylinderGeometry(.19, .19, .215, 10).rotateX(Math.PI / 2).translate(x, .33, z), coul: '#8a8d90' }); }
-  for (const z of [-.6, .6]) { parts.push({ geo: new THREE.BoxGeometry(.06, .13, .34).translate(2.1, .69, z), coul: '#f4f1e4' }); parts.push({ geo: new THREE.BoxGeometry(.06, .13, .3).translate(-2.1, .77, z), coul: '#8c0d0d' }); }
-  return fusion(parts);
-}
-export const TEINTES = ['#d9dadb', '#d9dadb', '#1a1c1f', '#1a1c1f', '#6f7478', '#6f7478', '#24344f', '#7a1717', '#3c4a40', '#b9ad96', '#1f4e79', '#a84b1e'];
+const PRES = 42, GAREES = 280;      // voitures garées : détaillées jusqu'à PRES, affichées jusqu'à GAREES (m)
 
 export class Decor {
   constructor(D, feuillage, qualite) {
@@ -64,7 +45,11 @@ export class Decor {
     // halo de lumière au sol sous chaque lampadaire, la nuit
     this.gHalo = new THREE.PlaneGeometry(17, 17).rotateX(-Math.PI / 2).translate(.95, .09, 0);
     this.mHalo = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uNuit: commun.uNuit }, vertexShader: 'varying vec2 v; void main(){ v = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 v; uniform float uNuit; void main(){ float d = max(0., 1. - length(v)); gl_FragColor = vec4(vec3(1., .72, .42) * d * d * .42 * uNuit, 1.); }' });
-    this.gAuto = geoVoiture(); this.mAuto = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .28, metalness: .35 });
+    this.gAuto = voiture(); this.mAuto = peinture(true); const gare = peinture(false), loin = voitureLoin();
+    // trois cercles de voitures garées : détaillées, simplifiées avec ombre, simplifiées sans ombre
+    this.cercles = [[this.gAuto, 90, PRES, true], [loin, 320, Math.max(PRES, qualite.champOmbre), true], [loin, 1400, Math.min(GAREES, qualite.decorPres * 1.4), false]].map(([geo, max, rayon, ombre]) => {
+      const m = new THREE.InstancedMesh(geo, gare, max); m.setColorAt(0, new THREE.Color()); m.count = 0; m.frustumCulled = false; m.castShadow = ombre; m.receiveShadow = true; return { m, rayon, max };
+    });
   }
 
   ranger({ x, z }, valeurs) {
@@ -114,6 +99,17 @@ export class Decor {
     }
   }
 
+  // Répartit les voitures garées entre les trois cercles, chaque fois que le joueur a bougé d'une dizaine de mètres.
+  stationner(x, z) {
+    if (this.garePos && Math.hypot(x - this.garePos.x, z - this.garePos.z) < 9) return; this.garePos = { x, z };
+    const D = this.D, T = D.tuile, R = this.cercles[2].rayon, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color(); for (const c of this.cercles) c.m.count = 0;
+    for (let j = Math.floor((z - R - D.z0) / T); j <= Math.floor((z + R - D.z0) / T); j++) for (let i = Math.floor((x - R - D.x0) / T); i <= Math.floor((x + R - D.x0) / T); i++) for (const [a, b, angle, h] of this.garees.get(j * 1000 + i) ?? []) {
+      const d = Math.hypot(a - x, b - z), c = this.cercles.find(c => d < c.rayon && c.m.count < c.max); if (!c) continue;
+      const n = c.m.count++; c.m.setMatrixAt(n, M.compose(V.set(a, D.sol(a, b), b), Q.setFromAxisAngle(Y, -angle), S.set(1, .95 + h * .3, 1))); c.m.setColorAt(n, C.set(TEINTES[h * 997 % TEINTES.length | 0]));
+    }
+    for (const { m } of this.cercles) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
+  }
+
   // niveau 2 : près (complet), 1 : loin (houppiers simplifiés)
   tuile(cle, niveau) {
     const g = new THREE.Group(), D = this.D, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
@@ -127,7 +123,6 @@ export class Decor {
       inst(this.gTronc, this.mBois, A, arbre); inst(this.gFeuilles, this.mFeuilles, A, arbre);
       const lampe = (m, [x, z], i) => { M.compose(V.set(x, D.sol(x, z), z), Q.setFromAxisAngle(Y, melange(x, z) * 6.28), S.set(1, 1, 1)); m.setMatrixAt(i, M); };
       inst(this.gLampe, this.mBois, this.lampes.get(cle), lampe); inst(this.gGlobe, this.mGlobe, this.lampes.get(cle), lampe, false); inst(this.gHalo, this.mHalo, this.lampes.get(cle), lampe, false);
-      inst(this.gAuto, this.mAuto, this.garees.get(cle), (m, [x, z, a, h], i) => { M.compose(V.set(x, D.sol(x, z), z), Q.setFromAxisAngle(Y, -a), S.set(1, .95 + h * .3, 1)); m.setMatrixAt(i, M); m.setColorAt(i, C.set(TEINTES[h * 997 % TEINTES.length | 0])); });
     } else inst(this.gLoin, this.mFeuilles, A, arbre, false);
     return g;
   }

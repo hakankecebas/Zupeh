@@ -54,6 +54,14 @@ Des bandes de trois à cinq rôdent dans les rues, en orange sur la carte. Chaqu
 
 Chaque niveau améliore à tour de rôle le dard, la résistance et l'énergie, et rend toute la vie. Le niveau maximum est 30. Les boss et les lumignons rapportent aussi des points, les drones et les présidents un peu.
 
+## La vie de la ville
+
+- **Passants** : ils longent les rues, traversent sur les passages piétons, bavardent et promènent leur chien. Ils saluent le héros et fuient les combats.
+- **Circulation** : voitures, camionnettes, bus et vélos. Ils laissent passer les piétons, klaxonnent si on bloque la rue et allument leurs phares la nuit.
+- **Animaux** : pigeons qui s'envolent quand on approche, chats errants, cygnes sur l'eau, oiseaux au-dessus des toits.
+
+Leur nombre dépend de la qualité d'image (`passants` et `voitures` dans `src/moteur/qualite.js`). La nuit, il y a moitié moins de passants.
+
 ## Organisation
 
 | Dossier | Rôle |
@@ -65,6 +73,7 @@ Chaque niveau améliore à tour de rôle le dard, la résistance et l'énergie, 
 | `src/niveaux.js` | points par niveau et bonus |
 | `src/villes/` | un dossier par ville : réglages, données, monuments |
 | `src/ville/` | construit n'importe quelle ville : bâtiments, sol, quais, ponts, arbres, circulation |
+| `src/vie/` | passants, animaux, et où ils marchent |
 | `src/personnages/` | une fiche par passant : corps, costume, répliques |
 | `src/moteur/` | collisions, caméra, commandes, son, qualité graphique |
 | `src/rendu/` | textures, matériaux, ciel, corps et animations |
@@ -113,7 +122,7 @@ python3 tools/relever.py src/villes/<id> donnees/maquette donnees/<id>/infrastru
 - **Réel** : emprise des bâtiments, rues, passages piétons, fleuves, ponts, parcs, lampadaires, relief (terrain de l'IGN), hauteur mesurée de 92 % des bâtiments (84 291 sur 92 068).
 - **Réel et mesuré dans toute la ville** : sol et toits en photo aérienne, position et hauteur des arbres mesurées au laser, hauteur, étages, fenêtres, loggias, balcons et couleurs des immeubles mesurés sur la maquette photo de l'été 2023 puis redessinés par le jeu, murets, clôtures et haies cartographiés par l'IGN et OpenStreetMap puis mesurés sur cette maquette. Un mur que la maquette ne montre pas reprend le rythme de son immeuble. Menuiseries, rideaux, portes et devantures sont inventés.
 - **Estimé** : la hauteur des bâtiments restants, d'après leurs voisins comparables. Une façade que la maquette ne montre pas du tout est dessinée selon le quartier et le type de bâtiment.
-- **Inventé** : voitures. Les monuments sont modélisés à la main, de façon simplifiée.
+- **Inventé** : passants, animaux, voitures, bus et vélos. Les monuments sont modélisés à la main, de façon simplifiée.
 
 ## Sources
 

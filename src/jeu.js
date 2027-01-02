@@ -16,6 +16,7 @@ import { Interface } from './interface/interface.js';
 import { Lumignons } from './lumignons.js';
 import { Cibles } from './cibles.js';
 import { Passants } from './passants.js';
+import { Vie } from './vie/vie.js';
 import { PERSONNAGES } from './personnages/index.js';
 import { Combat } from './boss/combat.js';
 import { Bande } from './mobs/bande.js';
@@ -70,7 +71,7 @@ class Jeu {
       this.monde = await Monde.creer(this.scene, this.rendu, D, ville, this.qualite, p => ui.progres(.5 + p * .15));
       this.ciel = new Ciel(this.scene, this.rendu, this.qualite); this.ciel.regler(this.moment);
       await this.charger(this.depart, p => ui.progres(.65 + p * .35, 'Construction des quartiers…'));
-      this.lumignons = new Lumignons(this, this.lieux, v.id); this.lumignons.montrer(false); this.passants = new Passants(this, (ville.config.personnages ?? []).map(id => PERSONNAGES[id])); this.bande = new Bande(this); this.cibles = new Cibles(this, this.passants.l); this.reperes = new Reperes(this, v.id); this.combat = new Combat(this, (ville.config.boss ?? []).map(b => { const [x, z] = pj(b.centre); return { id: b.id, lieu: b.lieu, x, z }; })); this.incarner(); this.noter('lumignons', this.lumignons.pris.size); this.noter('niveau', this.niveau.n); this.tutoriel = new Tutoriel(this); this.placer(this.depart); ui.progres(1, 'Repassage des tenues…'); await new Promise(r => setTimeout(r)); const h = this.acteur, C = h.fiche.civil; if (C) h.vetir('civil', C.habiller(this.progres.tenue(h.fiche)), false); this.rendu.compile(this.scene, this.camera); ui.pret(); this.pret = true;
+      this.lumignons = new Lumignons(this, this.lieux, v.id); this.lumignons.montrer(false); this.passants = new Passants(this, (ville.config.personnages ?? []).map(id => PERSONNAGES[id])); this.bande = new Bande(this); this.vie = new Vie(this); this.monde.trafic.klaxon = k => this.etat === 'jeu' && this.son.klaxon(k); this.cibles = new Cibles(this, this.passants.l); this.reperes = new Reperes(this, v.id); this.combat = new Combat(this, (ville.config.boss ?? []).map(b => { const [x, z] = pj(b.centre); return { id: b.id, lieu: b.lieu, x, z }; })); this.incarner(); this.noter('lumignons', this.lumignons.pris.size); this.noter('niveau', this.niveau.n); this.tutoriel = new Tutoriel(this); this.placer(this.depart); ui.progres(1, 'Repassage des tenues…'); await new Promise(r => setTimeout(r)); const h = this.acteur, C = h.fiche.civil; if (C) h.vetir('civil', C.habiller(this.progres.tenue(h.fiche)), false); this.rendu.compile(this.scene, this.camera); ui.pret(); this.pret = true;
       this.avant = performance.now(); this.rendu.setAnimationLoop(() => this.boucle());
     } catch (e) { console.error(e); this.ui.erreur('Le chargement a échoué. Vérifie ta connexion.'); }
   }
@@ -94,7 +95,7 @@ class Jeu {
   }
   surface() { this.tutoriel.en = null; const h = this.acteur; this.ui.partie(h.pouvoirs, this.entrees.tactile, h.energie !== null, h.civil, !!h.fiche.civil); }
   pause() {
-    if (this.etat !== 'jeu') return; this.etat = 'pause'; this.entrees.relacher(); this.entrees.actif = false; this.eteindre(); if (document.pointerLockElement) document.exitPointerLock(); this.son.vent(0); this.son.bourdon(0);
+    if (this.etat !== 'jeu') return; this.etat = 'pause'; this.entrees.relacher(); this.entrees.actif = false; this.eteindre(); if (document.pointerLockElement) document.exitPointerLock(); this.son.calmer();
     // chaque choix ferme la pause : on ne reprend que si aucun autre écran ne s'ouvre
     const suite = f => () => { this.etat = 'pause'; this.entrees.actif = false; f(); }, fermer = () => this.reprendre();
     const b = this.combat.l.filter(r => this.combat.battu(r)).length, n = this.combat.l.length;
@@ -103,7 +104,7 @@ class Jeu {
   eteindre() { for (const p of this.acteur.pouvoirs) p.regler?.(false); }      // coupe les pouvoirs qui restent allumés
   reprendre() { this.etat = 'jeu'; this.entrees.actif = true; this.avant = performance.now(); }
   carte() {
-    if (this.etat !== 'jeu') return; this.etat = 'pause'; this.entrees.relacher(); this.entrees.actif = false; if (document.pointerLockElement) document.exitPointerLock(); this.son.vent(0); this.son.bourdon(0);
+    if (this.etat !== 'jeu') return; this.etat = 'pause'; this.entrees.relacher(); this.entrees.actif = false; if (document.pointerLockElement) document.exitPointerLock(); this.son.calmer();
     this.ui.plan.ouvrir(this.ui.z, () => this.reprendre());
   }
   quitter() { this.combat.montrer(false); this.bande.montrer(false); this.lumignons.montrer(false); this.reperes.montrer(false); this.passants.montrer(false); this.ui.plan.m = null; this.etat = 'accueil'; this.acteur.controle?.rendre(); this.eteindre(); for (const p of this.acteur.pouvoirs) p.changer?.(false); this.ui.accueil({ heros: HEROS, villes: VILLES, hero: this.heroId, ville: this.villeId, pret: true }); }
@@ -145,7 +146,7 @@ class Jeu {
     this.ui.eclat(); this.son.rugir(.5); const p = this.monde.degage(x, z); this.placer({ ...p, a: r ? Math.atan2(r.x - p.x, r.z - p.z) : h.angle }); h.vie = 1; h.touche = 1.5; h.freine = 0; this.ui.message('K.O. ! Souffle un peu, puis retente ta chance.');
   }
   victoire(r, gains) {
-    this.etat = 'pause'; this.entrees.relacher(); this.entrees.actif = false; document.querySelector('.sh-toast')?.remove(); this.ui.aide(null); if (document.pointerLockElement) document.exitPointerLock(); this.son.lumignon(); this.son.vent(0); this.son.bourdon(0);
+    this.etat = 'pause'; this.entrees.relacher(); this.entrees.actif = false; document.querySelector('.sh-toast')?.remove(); this.ui.aide(null); if (document.pointerLockElement) document.exitPointerLock(); this.son.lumignon(); this.son.calmer();
     this.ui.victoire({ nom: r.nom, gains, fermer: () => this.reprendre(), mettre: s => { const h = this.acteur; this.progres.mettre(h.fiche, s.id); if (h.civil) this.transformer(); else { h.vetir('costume', h.fiche.habiller(s.id)); this.ui.eclat(); this.son.transformation(); } } });
   }
   async aller(l) { this.etat = 'pause'; this.entrees.actif = false; this.ui.message(`Direction ${l.nom}…`); await this.charger(l); this.placer({ ...this.monde.degage(l.x + 5, l.z + 5), a: this.vue.lacet }); this.reprendre(); }
@@ -166,10 +167,10 @@ class Jeu {
     commun.uTemps.value += dt; const t = commun.uTemps.value, h = this.acteur;
     if (this.etat === 'jeu') {
       this.entrees.lire(dt); this.reste = (this.reste ?? 0) + dt; while (this.reste >= PAS) { h.pas(PAS); this.reste -= PAS; }
-      h.animer(t, dt); this.vue.actualiser(dt, h); this.son.vent(h.v.length()); const nuee = h.pouvoirs.some(p => p.active && p.changer), vole = h.ailes && h.controle?.constructor.battement > 0; this.son.bourdon(vole || nuee ? Math.min(1, .12 + h.v.length() / 50) : 0, nuee); this.cibles.actualiser(dt, h.p); this.passants.actualiser(t, dt, h.p); this.bande.actualiser(t, dt, h); this.combat.actualiser(t, dt, h); this.tutoriel.actualiser(dt); this.monde.trafic.actualiser(dt, h.p); this.surcouche(t);
+      h.animer(t, dt); this.vue.actualiser(dt, h); this.son.vent(h.v.length()); const nuee = h.pouvoirs.some(p => p.active && p.changer), vole = h.ailes && h.controle?.constructor.battement > 0; this.son.bourdon(vole || nuee ? Math.min(1, .12 + h.v.length() / 50) : 0, nuee); this.cibles.actualiser(dt, h.p); this.passants.actualiser(t, dt, h.p); this.bande.actualiser(t, dt, h); this.combat.actualiser(t, dt, h); this.tutoriel.actualiser(dt); this.vie.actualiser(dt, h.p); this.monde.trafic.actualiser(dt, h.p, this.camera); this.surcouche(t);
     } else {
       if (this.etat === 'accueil' || this.etat === 'vestiaire') { h.v.multiplyScalar(0); h.animer(t, dt); this.cameraAccueil(t); }
-      if (this.etat === 'accueil') this.monde.trafic.actualiser(dt, h.p);
+      if (this.etat === 'accueil') { this.vie.actualiser(dt, h.p, true); this.monde.trafic.actualiser(dt, h.p, this.camera); }
     }
     const vif = Math.hypot(h.v.x, h.v.z) > 90 ? .6 : 0; if (!this.chargement) this.monde.actualiser(h.p.x + h.v.x * vif, h.p.z + h.v.z * vif, vif ? 7 : 4);      // très vite : on construit devant lui
     this.eclats.actualiser(dt); this.fils.actualiser(dt, this.camera.position); this.ciel.suivre(h.p); this.rendu.render(this.scene, this.camera);
