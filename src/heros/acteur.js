@@ -11,16 +11,39 @@ export class Acteur {
   constructor(jeu, fiche) {
     this.jeu = jeu; this.fiche = fiche; this.m = fiche.mouvement; this.gravite = this.m.gravite;
     Object.assign(this, { p: new V(), v: new V(), rayon: .36, taille: 1.8, angle: 0, sol: null, mur: null, envie: new V(), controle: null, phase: 0, air: 0, reception: 0, saute: 0 });
-    this.corps = creerCorps(fiche, jeu.qualite.peau); this.anim = new Animateur(this.corps); this.racine = this.corps.racine;
-    this.tissu = fiche.tissu ? new Tissu(this.corps, fiche.tissu) : null;
-    this.accessoires = fiche.accessoires ? new Accessoires(this.corps, fiche.accessoires) : null; this.energie = fiche.energie ?? null;
+    this.energie = fiche.energie ?? null; this.vie = 1; this.civil = false; this.garde = new Map(); this.pouvoirs = [];
+    this.vetir('costume', fiche.habiller?.(jeu.progres.costume(fiche)) ?? fiche);
     this.pouvoirs = fiche.pouvoirs.map(({ classe, bouton, options }) => Object.assign(new classe(this, options), { bouton }));
-    jeu.scene.add(this.racine); if (this.tissu) jeu.scene.add(this.tissu.maille);
   }
-  detruire() {
-    this.controle?.liberer(); for (const p of this.pouvoirs) p.detruire(); this.accessoires?.detruire(); this.jeu.scene.remove(this.racine); this.corps.maille.geometry.dispose(); this.corps.maille.material.dispose();
-    if (this.tissu) { this.jeu.scene.remove(this.tissu.maille); this.tissu.maille.geometry.dispose(); }
+  // Donne un corps au héros. Un corps est gardé par genre (costume, civil) : repasser de l'un à l'autre est immédiat.
+  // f : ce que renvoie `habiller` dans la fiche. Le corps n'est refait que si sa forme change, les pièces que si leurs détails changent.
+  vetir(genre, f, montrer = true) {
+    const forme = f.id + (f.forme ?? ''), details = f.details ?? forme, scene = this.jeu.scene; let g = this.garde.get(genre);
+    if (g?.forme !== forme) {
+      if (g) this.jeter(g); const corps = creerCorps(f, this.jeu.qualite.peau); g = { forme, corps, anim: new Animateur(corps), tissu: f.tissu ? new Tissu(corps, f.tissu) : null }; this.garde.set(genre, g); corps.racine.visible = false; scene.add(corps.racine); if (g.tissu) scene.add(g.tissu.maille);
+    }
+    if (g.details !== details) { g.acc?.detruire(); g.acc = f.accessoires ? new Accessoires(g.corps, f.accessoires) : null; g.details = details; }
+    if (montrer) this.porter(genre); return g;
   }
+  porter(genre) {
+    const g = this.garde.get(genre), vu = this.racine?.visible ?? true; for (const x of this.garde.values()) { x.corps.racine.visible = false; if (x.tissu) x.tissu.maille.visible = x === g; }
+    Object.assign(this, { corps: g.corps, anim: g.anim, racine: g.corps.racine, tissu: g.tissu, accessoires: g.acc, ailes: !!g.acc?.mAile }); this.racine.visible = vu; this.majCorps(); this.tissu?.recaler();
+  }
+  jeter(g) { g.acc?.detruire(); this.jeu.scene.remove(g.corps.racine); g.corps.maille.geometry.dispose(); g.corps.maille.material.dispose(); if (g.tissu) { this.jeu.scene.remove(g.tissu.maille); g.tissu.maille.geometry.dispose(); } }
+  detruire() { this.controle?.liberer(); for (const p of this.pouvoirs) p.detruire(); for (const g of this.garde.values()) this.jeter(g); }
+
+  // Mode normal : sans costume, donc sans pouvoirs, et plus lent.
+  changer(civil) {
+    const f = this.fiche; if (!f.civil || civil === this.civil) return; this.controle?.rendre(); for (const p of this.pouvoirs) { p.regler?.(false); p.changer?.(false); }
+    this.civil = civil; this.m = civil ? f.civil.mouvement : f.mouvement; this.gravite = this.m.gravite;
+    if (civil) this.vetir('civil', f.civil.habiller(this.jeu.progres.tenue(f))); else this.vetir('costume', f.habiller(this.jeu.progres.costume(f)));
+  }
+  // q : part de vie perdue ; d : direction du coup. continu : dégâts répétés (gaz), sans recul.
+  blesser(q, d, continu = false) {
+    if (this.touche > 0 && !continu || this.vie <= 0) return; q *= 1.35; this.vie = Math.max(0, this.vie - q); this.calme = 0; if (!continu) this.touche = .7; this.jeu.blesse(q, continu);
+    if (d && !continu) { const l = Math.hypot(d.x, d.y, d.z) || 1; this.v.x += d.x / l * 13; this.v.z += d.z / l * 13; this.v.y = Math.max(this.v.y, 5); this.sol = null; }
+  }
+  soigner(q) { this.vie = Math.min(1, this.vie + q); }
 
   placer(x, y, z, angle = 0) { this.controle?.rendre(); this.ancre = null; this.p.set(x, y, z); this.v.set(0, 0, 0); this.angle = angle; this.precedent = null; this.majCorps(); this.tissu?.recaler(); }
   bouger(dt) { this.jeu.monde.collisions.avancer(this, dt); }
@@ -31,7 +54,7 @@ export class Acteur {
   main(c) { const os = this.corps.os['main' + c]; return () => os.getWorldPosition(new V()); }
   epaule(c) { return this.corps.os['bras' + c].getWorldPosition(new V()); }
 
-  bouton(nom, etat) { for (const p of this.pouvoirs) if (p.bouton === nom) etat ? p.debut() : p.fin(); }
+  bouton(nom, etat) { if (!this.civil || !etat) for (const p of this.pouvoirs) if (p.bouton === nom) etat ? p.debut() : p.fin(); }
 
   // Énergie, de 0 à 1, pour les héros qui en ont une. Elle remonte seule jusqu'à un petit fond.
   gagner(q) { if (this.energie !== null) this.energie = Math.min(1, this.energie + q); }
@@ -41,9 +64,13 @@ export class Acteur {
   pas(dt) {
     const e = this.jeu.entrees, a = this.jeu.vue.cap(), f = Math.min(1, Math.hypot(e.axe.x, e.axe.y));
     this.envie.set(Math.sin(a) * e.axe.y - Math.cos(a) * e.axe.x, 0, Math.cos(a) * e.axe.y + Math.sin(a) * e.axe.x); if (f > 1) this.envie.normalize();
-    for (const p of this.pouvoirs) p.veille(dt); if (this.energie !== null && this.energie < .25) this.gagner(dt * .03);
+    if (!this.civil) for (const p of this.pouvoirs) p.veille(dt); if (this.energie !== null && this.energie < (this.civil ? .6 : .25)) this.gagner(dt * (this.civil ? .05 : .03));
+    this.touche = Math.max(0, (this.touche ?? 0) - dt); this.calme = (this.calme ?? 9) + dt; if (this.calme > 5 && this.vie < 1 && this.vie > 0) this.soigner(dt * .07);
+    if (this.freine > 0) { this.freine -= dt; const k = Math.exp(-dt * 2.6); this.v.x *= k; this.v.z *= k; if (this.v.y > 0) this.v.y *= k; }      // pris dans la soie
+    this.attenteSaut = Math.max(0, (this.attenteSaut ?? 0) - dt);
     if (this.controle) { this.air = .2; this.ancre = null; return this.controle.piloter(dt); }
 
+    if (this.attenteSaut && this.sol) this.bondir();      // saut demandé juste avant de toucher le sol
     const v = this.v, M = this.m, vmax = this.eau ? 3.5 : f < .55 ? M.marche * f / .5 : M.marche + (M.course - M.marche) * (f - .55) / .45;
     if (this.sol) {
       const k = 1 - Math.exp(-dt * (f > .05 ? 9 : 13)); v.x += (this.envie.x / (f || 1) * vmax - v.x) * k; v.z += (this.envie.z / (f || 1) * vmax - v.z) * k;
@@ -53,7 +80,7 @@ export class Acteur {
       if (f > .3 && this.contreMur()) this.enjamber();
     } else {
       const dir = new V(this.envie.x, 0, this.envie.z), vh = Math.hypot(v.x, v.z);
-      if (f > .05) { v.addScaledVector(dir, 20 * dt); const n = Math.hypot(v.x, v.z), lim = Math.max(vh, 11); if (n > lim) { v.x *= lim / n; v.z *= lim / n; } }
+      if (f > .05) { v.addScaledVector(dir, 20 * dt); const n = Math.hypot(v.x, v.z), lim = Math.max(vh, M.course); if (n > lim) { v.x *= lim / n; v.z *= lim / n; } }
       if (this.saute > 0 && e.saut.bas) { v.y += 30 * dt; this.saute -= dt; } else this.saute = 0;
       v.y = Math.max(-58, v.y - this.gravite * dt); if (vh > 2) this.angleVers(v.x, v.z, dt * 6);
     }
@@ -63,7 +90,7 @@ export class Acteur {
     if (this.sol && !this.mur) { v.x = vx; v.z = vz; }      // une pente ne donne pas d'élan : sans ça, on file vers la gouttière
     if (ancre) { if (this.sol && this.p.distanceTo(ancre) < .06) { this.p.copy(ancre); v.set(0, 0, 0); } else this.ancre = null; }
     if (this.sol) {
-      if (this.air > .3 && chute < -9) { this.reception = Math.min(.55, .12 - chute * .009); this.jeu.son.impact(Math.min(1, -chute / 40)); this.jeu.vue.secouer(Math.min(1, -chute / 45)); }
+      if (this.air > .3 && chute < -9) { this.reception = Math.min(.55, .12 - chute * .009); this.jeu.son.impact(Math.min(1, -chute / 40)); this.jeu.vue.secouer(Math.min(1, -chute / 45)); this.jeu.eclats.jaillir(this.p, { nb: Math.min(26, -chute), couleur: '#b9ad98', force: Math.min(9, -chute * .25), taille: .1, duree: .6, poids: .4, large: 1.8 }); }
       this.air = 0; this.saute = 0;
     } else this.air += dt;
     this.reception = Math.max(0, this.reception - dt * (f > .5 ? 2 : 1));
@@ -78,8 +105,11 @@ export class Acteur {
 
   sauter() {
     if (this.controle?.sauter) return this.controle.sauter();
-    if (this.controle) return; if (this.air > .15) return this.pouvoirs.find(p => p.decoller)?.decoller();
-    this.v.y = this.m.saut; this.saute = .24; this.sol = null; this.air = .2; this.jeu.son.souffle(.25);
+    if (this.controle) return; if (this.air > .15) { this.attenteSaut = .16; if (!this.civil) this.pouvoirs.find(p => p.decoller)?.decoller(); return; }
+    this.bondir();
+  }
+  bondir() {
+    this.attenteSaut = 0; this.v.y = this.m.saut; this.saute = .24; this.sol = null; this.air = .2; this.jeu.son.souffle(.25);
   }
 
   majCorps() { this.racine.position.copy(this.p); this.racine.rotation.y = this.angle; this.racine.updateMatrixWorld(true); }

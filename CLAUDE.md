@@ -9,7 +9,8 @@ Jeu de super-héros 3D dans de vraies villes de France. Site statique, sans buil
 - Textures fabriquées au chargement (`src/rendu/textures.js`), aucune ressource externe. Seule exception : les relevés de `src/villes/<id>/photos/`, générés par `tools/photos.py`, `tools/facades.py` et `tools/limites.py`, chargés à l'approche du quartier (`src/ville/photos.js`, `src/ville/facades.js`, `src/ville/limites.js`). Refaire les trois si `ville.bin` change : les façades sont repérées par numéro de sommet et corrigent la hauteur des immeubles. Aucune photo sur les murs : `facades.bin` est un plan (position et genre de chaque ouverture) que `src/rendu/facades.js` dessine.
 - `ville.bin` est généré par `tools/preparer.py` : ne pas l'éditer. Tout changement de format se répercute dans `src/ville/donnees.js`.
 - GitHub Pages laisse le navigateur garder les fichiers dix minutes : le jeu démarre par `src/demarrage.js`, qui vérifie chaque module, et tout `fetch` de données passe `cache: 'no-cache'`. Sinon deux versions se mélangent et le chargement échoue.
-- Un shader de héros est mis en cache par `id` : chaque fiche doit avoir un `id` unique.
+- Un shader de corps est mis en cache par `id` : chaque costume, tenue, passant ou boss doit avoir un `id` unique.
+- Costumes, tenues et boss : voir `src/heros/mefstique/` et `src/boss/`. Un boss ne nomme pas la ville : son repaire est dans `ville.json` (« boss »). Tout ce que le joueur gagne passe par `src/progres.js`.
 - Budget téléphone (qualité « Équilibrée ») : environ 1 million de triangles et 130 appels de dessin par image.
 
 Avant de conclure : `npm test`, puis une partie au format iPhone (390 × 664, tactile), en clair et en sombre.

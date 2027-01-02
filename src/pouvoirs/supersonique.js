@@ -23,7 +23,7 @@ export class Supersonique extends Pouvoir {
     if (!this.frein && h.p.y < M.sommet(h.p.x, h.p.z) && this.V < 200) { h.v.set(ux * 8, 75, uz * 8); this.V = Math.min(this.V, 60); }
     if (h.p.y > 420) h.v.y = Math.min(h.v.y, 0);
     h.angleVers(ux, uz, dt * 12); h.bouger(dt); if (h.mur && this.V > 60) { this.V *= .5; this.frein = true; this.jeu.vue.secouer(.8); }
-    if (this.V >= SON && !this.passe) { this.passe = true; this.jeu.son.bang(); this.jeu.vue.secouer(1); const p = h.p.clone().add(new THREE.Vector3(0, 1, 0)); for (const k of [6, 11, 18]) this.jeu.fils.onde(p, d, '#ffffff', k); }
+    if (this.V >= SON && !this.passe) { this.passe = true; this.jeu.compter('mach'); this.jeu.son.bang(); this.jeu.vue.secouer(1); const p = h.p.clone().add(new THREE.Vector3(0, 1, 0)); for (const k of [6, 11, 18]) this.jeu.fils.onde(p, d, '#ffffff', k); }
     if (this.V < SON * .8) this.passe = false;
     if (this.frein && this.V < 45) { const s = o.enchaine && h.pouvoirs.find(p => p instanceof o.enchaine); h.v.multiplyScalar(.6); s ? s.reprendre() : this.rendre(); }
   }

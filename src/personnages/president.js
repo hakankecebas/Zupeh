@@ -25,6 +25,7 @@ export default {
   id: 'president',
   nom: 'Président Quenelle',
   morphologie: { epaules: 1.02, hanches: 1.2, muscle: 1, jambes: 1 }, taille: .95,
+  saluts: ['Bonjour jeune homme !', 'Tu n’aurais pas vu un moustique ?', 'Jolie tenue. Combien pour le maillot ?', 'Je signe un autographe ?', 'Toi, tu as une tête de numéro 10.', 'Ta voiture bloque ma statue.'],
   repliques: ['Aïe ! Je porte réclamation !', 'Un moustique ? En décembre ?', 'Je convoque la presse !', 'C’est un complot des Verts !', 'Pas sur le costume !', 'Mon avocat adore les insectes.', 'Ça gratte ! Ça gratte !', 'Je ferai un communiqué !', 'Et la vidéo, elle dit quoi ?'],
   accessoires: { pieces, vernis: 0 },
   costume: {
