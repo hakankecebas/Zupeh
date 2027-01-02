@@ -7,32 +7,43 @@ import { Marquages, materiauMarquage } from './marquages.js';
 import { Decor } from './decor.js';
 import { Trafic } from './trafic.js';
 import { Photos } from './photos.js';
-import { Facades } from './facades.js';
+import { Releves, COTE } from './releves.js';
 import { limites, panneauxPleins } from './limites.js';
 import { Collisions, GrilleTriangles } from '../moteur/collisions.js';
 import { atlas, bruit, feuillage } from '../rendu/textures.js';
 import { materiauVille, materiauSol, materiauEau, commun } from '../rendu/materiaux.js';
 
+const CASE = 32;      // finesse de la carte des sommets, en mètres
+
 export class Monde {
-  static async creer(scene, D, ville, qualite, progres) {
+  static async creer(scene, rendu, D, ville, qualite, progres) {
     commun.uBruit.value ??= bruit();
     const m = new Monde(); Object.assign(m, { scene, D, ville, q: qualite, tuiles: new Map(), file: [] });
     m.groupe = new THREE.Group(); scene.add(m.groupe);
-    m.atlas = await atlas(qualite.texture, progres); m.facades = new Facades(D, ville.photos ?? []); m.mVille = materiauVille(m.atlas, m.facades.texture);
+    m.atlas = await atlas(qualite.texture, progres); m.mVille = materiauVille(m.atlas);
     const carte = new THREE.DataTexture(D.carteSol, D.sw, D.sh, THREE.RGBAFormat);
     carte.minFilter = THREE.LinearMipmapLinearFilter; carte.magFilter = THREE.LinearFilter; carte.generateMipmaps = true; carte.needsUpdate = true;
     m.mSol = materiauSol(carte, D, ville.config.solRouge); m.mMarq = materiauMarquage();
-    m.ouvrages = ouvrages(D); m.limites = limites(D, ville.photos ?? [], qualite.details); m.marquages = new Marquages(D); m.decor = new Decor(D, feuillage(), qualite, ville.photos);
+    m.ouvrages = ouvrages(D); m.limites = { taches: new Map(), panneaux: new Map() }; m.marquages = new Marquages(D); m.decor = new Decor(D, feuillage(), qualite);
     m.groupe.add(eau(D, materiauEau()));
     m.collisions = new Collisions(D); m.collisions.lacs = D.lacs;
     m.monuments = ville.monuments?.(D) ?? [];   // [{x, z, construire(B)}]
-    m.photos = new Photos(ville.photos ?? [], qualite); m.trafic = new Trafic(m); m.sommet(0, 0);
+    m.photos = new Photos(D, ville.releves, qualite, rendu); m.releves = new Releves(D, ville.releves, (r, i, j) => m.integrer(r, i, j)); m.trafic = new Trafic(m); m.sommet(0, 0);
     return m;
   }
 
-  geometrie(i, j) {
+  // Un carré relevé arrive : ses arbres et ses délimitations attendent la construction de ses tuiles.
+  integrer(r, a, b) {
+    const D = this.D, i = a * COTE, j = b * COTE, x0 = D.x0 + i * D.tuile, z0 = D.z0 + j * D.tuile, arbres = [], cles = [];
+    for (let k = 0; k < COTE * COTE; k++) cles.push((j + Math.floor(k / COTE)) * 1000 + i + k % COTE);
+    for (let k = 0; k < r.arbres.length; k += 3) { const x = x0 + r.arbres[k] / 10, z = z0 + r.arbres[k + 1] / 10, h = r.arbres[k + 2] / 10; arbres.push([x, z, h]); this.lever(x - 4, z - 4, x + 4, z + 4, D.sol(x, z) + h + 2); }
+    this.decor.planter(arbres, cles); const L = limites(D, r.limites, x0, z0, [i, j, i + COTE - 1, j + COTE - 1]);
+    for (const k of cles) for (const n of ['taches', 'panneaux']) if (L[n].has(k)) this.limites[n].set(k, L[n].get(k)); else this.limites[n].delete(k);
+  }
+
+  geometrie(i, j, facades) {
     const B = new Batisseur(), D = this.D, t = j * D.nx + i, cle = j * 1000 + i, T = D.t.tuiles;
-    for (let k = T[t]; k < T[t + 1]; k++) poserBatiment(B, D, D.bat[k], this.q.details, this.facades);
+    for (let k = T[t]; k < T[t + 1]; k++) poserBatiment(B, D, D.bat[k], this.q.details, facades);
     for (const f of [...this.ouvrages.get(cle) ?? [], ...this.limites.taches.get(cle) ?? []]) f(B);
     for (const m of this.monuments) if (Math.floor((m.x - D.x0) / 256) === i && Math.floor((m.z - D.z0) / 256) === j) m.construire(B, D);
     return B.nb ? B.geometrie() : null;
@@ -41,7 +52,7 @@ export class Monde {
   creerTuile(i, j) {
     const cle = j * 1000 + i, t = { i, j, cle, cx: this.D.x0 + i * 256 + 128, cz: this.D.z0 + j * 256 + 128, groupe: new THREE.Group(), decor: null, niveau: 0 };
     const sol = new THREE.Mesh(tuileSol(this.D, i, j), this.mSol); sol.receiveShadow = true; t.groupe.add(sol);
-    const g = this.geometrie(i, j);
+    t.facades = this.releves.facades(i, j); const g = this.geometrie(i, j, t.facades);
     if (g) { const m = t.bati = new THREE.Mesh(g, this.mVille); m.castShadow = m.receiveShadow = true; t.groupe.add(m); }
     const q = this.marquages.geometrie(cle);
     if (q) { t.marq = new THREE.Mesh(q, this.mMarq); t.marq.receiveShadow = true; t.marq.renderOrder = 1; t.groupe.add(t.marq); }
@@ -49,15 +60,19 @@ export class Monde {
     return t;
   }
 
-  // Altitude à dépasser pour ne rien toucher autour d'un point, même là où la ville n'est pas encore construite. Cases de 32 m.
+  lever(x0, z0, x1, z1, y) {
+    const D = this.D, C = CASE, L = D.largeur / C, H = D.hauteur / C, S = this.sommets;
+    for (let j = Math.max(0, Math.floor((z0 - D.z0) / C)); j <= Math.min(H - 1, Math.floor((z1 - D.z0) / C)); j++) for (let i = Math.max(0, Math.floor((x0 - D.x0) / C)); i <= Math.min(L - 1, Math.floor((x1 - D.x0) / C)); i++) S[j * L + i] = Math.max(S[j * L + i], y);
+  }
+
+  // Altitude à dépasser pour ne rien toucher autour d'un point, même là où la ville n'est pas encore construite. 
   sommet(x, z) {
-    const D = this.D, C = 32, L = D.largeur / C, H = D.hauteur / C;
+    const D = this.D, C = CASE, L = D.largeur / C, H = D.hauteur / C;
     if (!this.sommets) {
-      const S = this.sommets = new Float32Array(L * H), lever = (x0, z0, x1, z1, y) => { for (let j = Math.max(0, Math.floor((z0 - D.z0) / C)); j <= Math.min(H - 1, Math.floor((z1 - D.z0) / C)); j++) for (let i = Math.max(0, Math.floor((x0 - D.x0) / C)); i <= Math.min(L - 1, Math.floor((x1 - D.x0) / C)); i++) S[j * L + i] = Math.max(S[j * L + i], y); };
+      this.sommets = new Float32Array(L * H); const lever = (...a) => this.lever(...a);
       for (let j = 0; j < D.rh; j++) for (let i = 0; i < D.rw; i++) { const a = D.x0 + i * D.pas, b = D.z0 + j * D.pas; lever(a, b, a, b, Math.max(0, D.relief[j * D.rw + i]) + 18); }      // 18 m : la cime des arbres
       const { x: X, z: Z } = D.contours, q = 1 / D.q;
       for (const b of D.bat) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y = b.base + b.h; for (let k = b.contour; k < b.fin; k++) { x0 = Math.min(x0, X[k] * q); x1 = Math.max(x1, X[k] * q); z0 = Math.min(z0, Z[k] * q); z1 = Math.max(z1, Z[k] * q); } lever(x0, z0, x1, z1, y + (b.plat ? 2 : 9)); }
-      for (const L of this.decor.arbres.values()) for (const [x, z, h] of L) if (h) { const y = D.sol(x, z) + h + 2; lever(x - 4, z - 4, x + 4, z + 4, y); }
       for (const m of this.monuments) { const B = new Batisseur(); m.construire(B, D); for (let k = 0; k < B.p.length; k += 3) lever(B.p[k], B.p[k + 2], B.p[k], B.p[k + 2], B.p[k + 1] + 2); }
     }
     const i = Math.min(L - 1, Math.max(0, Math.floor((x - D.x0) / C))), j = Math.min(H - 1, Math.max(0, Math.floor((z - D.z0) / C))); return this.sommets[j * L + i];
@@ -75,7 +90,7 @@ export class Monde {
 
   retirer(t) {
     t.groupe.traverse(m => { if (m.isInstancedMesh) m.dispose(); else if (m.isMesh) m.geometry.dispose(); });
-    this.groupe.remove(t.groupe); this.tuiles.delete(t.cle); this.collisions.grilles.delete(t.cle);
+    t.facades?.liberer(); this.groupe.remove(t.groupe); this.tuiles.delete(t.cle); this.collisions.grilles.delete(t.cle);
   }
 
   physique(t) {
@@ -98,8 +113,9 @@ export class Monde {
       }
       this.file.sort((a, b) => b[0] - a[0]);
       for (const t of [...this.tuiles.values()]) if (ici(t.cx, t.cz) > R + 200) this.retirer(t);
+      const C = D.tuile * COTE; this.releves.oublier((a, b) => Math.hypot(D.x0 + (a + .5) * C - x, D.z0 + (b + .5) * C - z) > R + 300 + C);
     }
-    while (this.file.length && performance.now() - debut < budget) { const [, i, j] = this.file.pop(); this.creerTuile(i, j); }
+    for (let k = this.file.length - 1; k >= 0 && performance.now() - debut < budget; k--) { const [, i, j] = this.file[k]; if (this.releves.pret(i, j)) { this.file.splice(k, 1); this.creerTuile(i, j); } }      // du plus proche au plus loin, dès que le relevé est là
     let reste = this.file.length + (this.photos.actualiser(x, z) ? 1 : 0);
     for (const t of this.tuiles.values()) {
       const d = ici(t.cx, t.cz), n = d < this.q.decorPres ? 2 : d < this.q.decorLoin ? 1 : 0;

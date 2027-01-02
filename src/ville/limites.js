@@ -1,24 +1,21 @@
-// Murets, clôtures et haies relevés dans les quartiers photographiés. Fabriqués par tools/limites.py.
+// Murets, clôtures et haies relevés en ville. Mesurés par tools/limites.py.
 // Construits avec les bâtiments de leur tuile : ils arrêtent donc le héros comme n'importe quel mur.
 import { TYPE } from './batisseur.js';
 
 const GENRE = { mur: 0, cloture: 1, haie: 2 }, EPAISSEUR = [.3, .06, .9];
 
-// Range chaque segment dans sa tuile. Renvoie { taches, panneaux } : fonctions de construction et clôtures pleines pour les collisions, par tuile.
-export function limites(D, zones, details) {
-  const taches = new Map(), panneaux = new Map(), ranger = (m, k, v) => (m.get(k) ?? m.set(k, []).get(k)).push(v);
-  for (const { x, z, cote, limites: L } of zones) {
-    const x0 = x - cote / 2, z0 = z - cote / 2;
-    for (const [genre, r, v, b, ...p] of L ?? []) {
-      const P = []; for (let i = 0; i < p.length; i += 3) { const a = x0 + p[i] / 10, c = z0 + p[i + 1] / 10, sol = D.sol(a, c); P.push({ x: a, z: c, sol, haut: sol + p[i + 2] / 10 }); }
-      const e = EPAISSEUR[genre] / 2, C = P.map((q, i) => onglet(P, i, e));
-      for (let i = 0; i < P.length - 1; i++) {
-        const a = P[i], c = P[i + 1], mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2;
-        if (D.distance(mx, mz, 0) > .5 || D.distance(mx, mz, 3) > -.5) continue;      // jamais en travers d'une rue ni dans l'eau
-        const k = Math.floor((mz - D.z0) / D.tuile) * 1000 + Math.floor((mx - D.x0) / D.tuile), bouts = [i === 0, i === P.length - 2];
-        if (genre === GENRE.cloture) ranger(panneaux, k, [a, c]);
-        ranger(taches, k, B => genre === GENRE.cloture ? grille(B, a, c, [r, v, b], details) : plein(B, a, c, C[i], C[i + 1], bouts, genre, [r, v, b]));
-      }
+// Range chaque segment d'un carré (coin x0, z0) dans une de ses tuiles (de i0, j0 à i1, j1). Renvoie { taches, panneaux } : fonctions de construction et clôtures pleines pour les collisions, par tuile.
+export function limites(D, L, x0, z0, [i0, j0, i1, j1]) {
+  const taches = new Map(), panneaux = new Map(), ranger = (m, k, v) => (m.get(k) ?? m.set(k, []).get(k)).push(v), borner = (v, a, b) => Math.min(b, Math.max(a, v));
+  for (const [genre, r, v, b, ...p] of L) {
+    const P = []; for (let i = 0; i < p.length; i += 3) { const a = x0 + p[i] / 10, c = z0 + p[i + 1] / 10, sol = D.sol(a, c); P.push({ x: a, z: c, sol, haut: sol + p[i + 2] / 10 }); }
+    const e = EPAISSEUR[genre] / 2, C = P.map((q, i) => onglet(P, i, e));
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], c = P[i + 1], mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2;
+      if (D.distance(mx, mz, 0) > .5 || D.distance(mx, mz, 3) > -.5) continue;      // jamais en travers d'une rue ni dans l'eau
+      const k = borner(Math.floor((mz - D.z0) / D.tuile), j0, j1) * 1000 + borner(Math.floor((mx - D.x0) / D.tuile), i0, i1), bouts = [i === 0, i === P.length - 2];
+      if (genre === GENRE.cloture) ranger(panneaux, k, [a, c]);
+      ranger(taches, k, B => genre === GENRE.cloture ? grille(B, a, c, [r, v, b]) : plein(B, a, c, C[i], C[i + 1], bouts, genre, [r, v, b]));
     }
   }
   return { taches, panneaux };
@@ -46,11 +43,10 @@ function plein(B, a, c, da, dc, bouts, genre, coul) {
   B.quad([A[0], a.haut, A[1]], [a2[0], a.haut, a2[1]], [c2[0], c.haut, c2[1]], [C[0], c.haut, C[1]], [0, 1, 0], [[0, 0], [0, .1], [1, .1], [1, 0]], clair, 0, 6, type);
 }
 
-// Clôture à barreaux : poteaux, deux lisses et barreaux plats, vus des deux côtés.
-function grille(B, a, c, coul, details) {
-  const L = Math.hypot(c.x - a.x, c.z - a.z), n = Math.max(1, Math.round(L / (details ? .18 : .4))), o = { coul, type: TYPE.metal }, P = t => ({ x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t, bas: a.sol + (c.sol - a.sol) * t, haut: a.haut + (c.haut - a.haut) * t });
-  B.barre([a.x, a.sol - .3, a.z], [a.x, a.haut + .05, a.z], .035, o);
-  for (const [ya, yc] of [[a.sol + .12, c.sol + .12], [a.haut - .1, c.haut - .1]]) B.barre([a.x, ya, a.z], [c.x, yc, c.z], .02, o);
-  const e = .013 / L * (details ? 1 : 2);
-  for (let i = 1; i < n; i++) { const p = P(i / n - e), q = P(i / n + e); B.mur(p.x, p.z, q.x, q.z, p.bas + .05, q.bas + .05, p.haut, q.haut, o); B.mur(q.x, q.z, p.x, p.z, q.bas + .05, p.bas + .05, q.haut, p.haut, o); }
+// Clôture à barreaux : un poteau à chaque angle et un panneau ajouré, vu des deux côtés. Les barreaux sont dessinés par le matériau.
+function grille(B, a, c, coul) {
+  const L = Math.hypot(c.x - a.x, c.z - a.z) || 1, n = [(c.z - a.z) / L, 0, -(c.x - a.x) / L], h = 1 / 3, uv = [[0, 0], [1, 0], [1, h], [0, h]];
+  B.barre([a.x, a.sol - .3, a.z], [a.x, a.haut + .05, a.z], .035, { coul, type: TYPE.metal });
+  B.quad([c.x, c.sol, c.z], [a.x, a.sol, a.z], [a.x, a.haut, a.z], [c.x, c.haut, c.z], n, uv, coul, 0, 6, TYPE.grille);
+  B.quad([a.x, a.sol, a.z], [c.x, c.sol, c.z], [c.x, c.haut, c.z], [a.x, a.haut, a.z], n.map(v => -v), uv, coul, 0, 6, TYPE.grille);
 }

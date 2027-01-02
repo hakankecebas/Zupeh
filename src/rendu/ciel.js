@@ -19,7 +19,7 @@ function brume(sortie, hex, expo) {
 export class Ciel {
   constructor(scene, rendu, qualite) {
     this.scene = scene; this.rendu = rendu; this.q = qualite;
-    this.u = { uHaut: { value: new THREE.Color() }, uBas: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSoleil: { value: new THREE.Color() }, uDir: { value: new THREE.Vector3() }, uSol: { value: 0 }, ...commun };
+    this.u = { uHaut: { value: new THREE.Color() }, uBas: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSoleil: { value: new THREE.Color() }, uDir: { value: new THREE.Vector3() }, uSol: { value: 0 }, uTemps: commun.uTemps, uNuit: commun.uNuit, uBruit: commun.uBruit };
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',

@@ -17,6 +17,13 @@ export async function telecharger(url, progres = () => {}) {
   return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
+// Ouvre un relevé de carré (src/ville/releves.js) : chaque tuile y reçoit sa partie du plan des façades.
+export function ouvrir(buf) {
+  const n = new DataView(buf).getUint32(0, true), r = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + n;
+  for (const t of Object.values(r.tuiles)) { t.plan = new Uint8Array(buf, o, t.cases * 4); o += t.cases * 4; }
+  return r;
+}
+
 const TYPES = { uint8: Uint8Array, int16: Int16Array, uint16: Uint16Array, uint32: Uint32Array };
 
 // Les coordonnées sont stockées en différences successives, colonne par colonne.

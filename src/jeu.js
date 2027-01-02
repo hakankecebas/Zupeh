@@ -56,12 +56,12 @@ class Jeu {
     try {
       const v = VILLES.find(x => x.id === this.villeId), ui = this.ui;
       const [D, ville] = await Promise.all([Donnees.charger(adresseDonnees(v), p => ui.progres(p * .5)), configurer(v)]);
-      for (const { facades: F } of ville.photos) if (F?.contours === D.contours.x.length) D.corriger(F.hauteurs);
+      if (ville.hauteurs?.contours === D.contours.x.length) D.corriger(ville.hauteurs.hauteurs);
       const pj = p => projeter(p, ville.config.origine); for (const q of ville.config.quartiers) if (q.poly) q.xz = q.poly.map(pj); else q.xzCentre = pj(q.centre);
       this.lieux = ville.config.lieux.map(([nom, ...p]) => { const [x, z] = pj(p); return { nom, x, z }; });
       const [dx, dz] = pj(ville.config.depart); this.depart = { x: dx, z: dz, a: ville.config.depart[2] * Math.PI / 180 };
       ui.progres(.5, 'Peinture des façades…');
-      this.monde = await Monde.creer(this.scene, D, ville, this.qualite, p => ui.progres(.5 + p * .15));
+      this.monde = await Monde.creer(this.scene, this.rendu, D, ville, this.qualite, p => ui.progres(.5 + p * .15));
       this.ciel = new Ciel(this.scene, this.rendu, this.qualite); this.ciel.regler(this.moment);
       await this.charger(this.depart, p => ui.progres(.65 + p * .35, 'Construction des quartiers…'));
       this.lumignons = new Lumignons(this, this.lieux, v.id); this.lumignons.montrer(false); this.passants = new Passants(this, (ville.config.personnages ?? []).map(id => PERSONNAGES[id])); this.cibles = new Cibles(this, this.passants.l); this.reperes = new Reperes(this, v.id); this.incarner(); this.placer(this.depart); ui.pret(); this.pret = true;
