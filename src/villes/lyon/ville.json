@@ -79,6 +79,11 @@
   ],
   "personnages": ["president"],
   "adressesEnPlus": [["Boulevard de Balmont", "69009", "309", "Avenue Andrei Sakharov"]],
+  "boss": [
+    { "id": "fumigateur", "lieu": "La Duchère", "centre": [4.79701, 45.78667] },
+    { "id": "grillator", "lieu": "Parc de la Tête d'Or", "centre": [4.85291, 45.77386] },
+    { "id": "tisseuse", "lieu": "Place Bellecour", "centre": [4.83163, 45.75799] }
+  ],
   "eau": 162.0,
   "eaux": { "Lac de la Tête d'Or": 167.2 },
   "remplaces": [
